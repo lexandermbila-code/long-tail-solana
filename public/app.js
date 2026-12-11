@@ -54,7 +54,17 @@ function renderNarratives(categories) {
     const change = Number(c.market_cap_change_24h);
     const cap = c.market_cap == null ? "—" : "$" + compact(Number(c.market_cap));
     const volume = c.volume_24h == null ? "—" : "$" + compact(Number(c.volume_24h));
-    return `<article class="narrative-card"><div class="narrative-rank">0${i+1} <span>SECTOR</span></div><h3>${c.name}</h3><div class="narrative-change ${change >= 0 ? "positive" : "negative"}">${pct(change)}</div><div class="narrative-meta"><span>MARKET CAP <b>${cap}</b></span><span>24H VOLUME <b>${volume}</b></span></div></article>`;
+    const sectorName = String(c.name || "Sector");
+    const sectorKey = sectorName.toLowerCase();
+    const sectorBrands = [
+      ["solana","solana","9945FF"],["ethereum","ethereum","627EEA"],["bitcoin","bitcoin","F7931A"],
+      ["binance","binance","F0B90B"],["chainlink","chainlink","375BD2"],["uniswap","uniswap","FF007A"],
+      ["avalanche","avalanche","E84142"],["polygon","polygon","8247E5"],["arbitrum","arbitrum","28A0F0"],
+      ["optimism","optimism","FF0420"],["base","coinbase","0052FF"],["xrp","xrp","23292F"]
+    ];
+    const brand = sectorBrands.find(([key]) => sectorKey.includes(key));
+    const icon = brand ? '<img class="sector-logo" src="https://cdn.simpleicons.org/'+brand[1]+'/'+brand[2]+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="sector-logo-fallback">✦</span>';
+    return `<article class="narrative-card"><div class="narrative-rank">0${i+1} <span>SECTOR PULSE</span></div><div class="narrative-title-row">${icon}<h3>${sectorName}</h3></div><div class="narrative-change ${change >= 0 ? "positive" : "negative"}">${pct(change)}</div><div class="narrative-meta"><span>MARKET CAP <b>${cap}</b></span><span>24H VOLUME <b>${volume}</b></span></div></article>`;
   }).join("");
 }
 async function loadNarratives() {
@@ -82,7 +92,8 @@ async function loadOverview() {
     $("market-table").innerHTML = data.markets.slice(0,15).map((coin) => {
       const change = coin.price_change_percentage_24h;
       const seven = coin.price_change_percentage_7d_in_currency;
-      return `<tr><td><div class="asset-cell"><img src="${coin.image}" alt="" loading="lazy"><span>${coin.name}<span class="asset-symbol">${coin.symbol.toUpperCase()}</span></span></div></td><td>${money(coin.current_price, coin.current_price < 1 ? 5 : 2)}</td><td class="${change >= 0 ? "positive" : "negative"}">${pct(change)}</td><td>$${compact(coin.market_cap)}</td><td>${drawSparkline(coin.sparkline_in_7d?.price, seven >= 0)}</td></tr>`;
+      const initials = (coin.symbol || "?").slice(0,2).toUpperCase();
+      return `<tr><td><div class="asset-cell market-asset"><span class="coin-logo-wrap"><img src="${coin.image}" alt="${coin.name} logo" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="coin-logo-fallback">${initials}</span></span><span>${coin.name}<span class="asset-symbol">${coin.symbol.toUpperCase()}</span></span></div></td><td>${money(coin.current_price, coin.current_price < 1 ? 5 : 2)}</td><td class="${change >= 0 ? "positive" : "negative"}">${pct(change)}</td><td>${compact(coin.market_cap)}</td><td>${drawSparkline(coin.sparkline_in_7d?.price, seven >= 0)}</td></tr>`;
     }).join("");
     $("last-updated").textContent = "UPDATED " + new Date(data.updatedAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
   } catch (error) {
