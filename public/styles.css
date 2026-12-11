@@ -19,3 +19,14 @@
 .copy-address-btn:hover{background:#203326;border-color:#6d9859}
 .pool-explorer-link{color:#9eafbd;text-decoration:none;font:8px var(--mono);white-space:nowrap}
 .pool-explorer-link:hover{color:var(--green);text-decoration:underline}
+
+.network-pill img{width:17px;height:17px;object-fit:contain}
+.asset-cell .token-logo,.token-logo-fallback{width:25px;height:25px;flex:0 0 25px;border-radius:50%;object-fit:cover;background:#17212d}
+.token-logo-fallback{display:grid;place-items:center;color:#a5f36b;font-size:15px}
+.dex-cell{display:inline-flex;align-items:center;gap:7px}
+.dex-logo{width:17px;height:17px;border-radius:50%;object-fit:cover;background:#1a2430}
+.pool-title-wrap{display:flex;align-items:center;gap:9px;min-width:0}
+.pool-token-logo,.pool-token-logo-fallback{width:29px;height:29px;flex:0 0 29px;border-radius:50%;object-fit:cover;background:#17212d}
+.pool-token-logo-fallback{display:grid;place-items:center;color:#a5f36b;font-size:17px}
+.pool-chain{display:inline-flex;align-items:center;gap:5px}
+.pool-chain img{width:13px;height:13px;object-fit:contain}
