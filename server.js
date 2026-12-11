@@ -399,11 +399,61 @@ app.get("/api/solana/survival.csv", async (_req,res) => {
   }
 });
 
+const TRACKED_POOL_REFRESH_BATCH = 50;
+const POOL_SNAPSHOT_INTERVAL_MS = 6 * 60 * 60 * 1000;
+let poolCollectionInProgress = false;
+
+async function refreshTrackedPools(limit = TRACKED_POOL_REFRESH_BATCH) {
+  if (!db) return {attempted:0,refreshed:0,failed:0};
+  const due = await db.query(`
+    SELECT r.pool_address
+    FROM solana_pool_registry r
+    WHERE NOT EXISTS (
+      SELECT 1 FROM solana_pool_snapshots s
+      WHERE s.pool_address = r.pool_address
+        AND s.observed_at > NOW() - INTERVAL '6 hours'
+    )
+    ORDER BY COALESCE(
+      (SELECT MAX(s2.observed_at) FROM solana_pool_snapshots s2 WHERE s2.pool_address = r.pool_address),
+      '-infinity'::timestamptz
+    ) ASC, r.first_seen_at ASC
+    LIMIT $1
+  `,[limit]);
+
+  let refreshed = 0;
+  let failed = 0;
+  for (const row of due.rows) {
+    try {
+      const detail = await cg(`/onchain/networks/solana/pools/${encodeURIComponent(row.pool_address)}`);
+      if (!detail.data) throw new Error("Pool detail response did not include pool data.");
+      await recordPoolSnapshots([detail.data],detail.included || []);
+      refreshed += 1;
+    } catch (error) {
+      failed += 1;
+      console.error(`Tracked pool refresh failed for ${row.pool_address}:`,error.message,error.detail || "");
+    }
+  }
+  return {attempted:due.rows.length,refreshed,failed};
+}
+
 async function collectNewPools() {
-  const data = await cg("/onchain/networks/solana/new_pools",{page:1});
-  const pools = data.data || [];
-  if (db && pools.length) await recordPoolSnapshots(pools,data.included || []);
-  return {pools,included:data.included || [],recorded:Boolean(db),count:pools.length,updatedAt:new Date().toISOString()};
+  if (poolCollectionInProgress) {
+    return {skipped:true,reason:"A pool collection run is already in progress.",count:0,recorded:Boolean(db)};
+  }
+  poolCollectionInProgress = true;
+  try {
+    const data = await cg("/onchain/networks/solana/new_pools",{page:1});
+    const pools = data.data || [];
+    if (db && pools.length) await recordPoolSnapshots(pools,data.included || []);
+    const refresh = await refreshTrackedPools();
+    return {
+      pools,included:data.included || [],recorded:Boolean(db),count:pools.length,
+      refreshed:refresh.refreshed,refreshAttempted:refresh.attempted,refreshFailed:refresh.failed,
+      updatedAt:new Date().toISOString()
+    };
+  } finally {
+    poolCollectionInProgress = false;
+  }
 }
 
 app.get("/api/solana/new-pools", async (_req,res) => {
@@ -419,16 +469,16 @@ app.get("*",(_req,res) => res.sendFile(path.join(__dirname,"public","index.html"
 
 initDatabase().then(() => {
   if (db) {
-    const interval = 6 * 60 * 60 * 1000;
     collectNewPools()
-      .then(result => console.log(`Startup pool collection complete: ${result.count} pools; ${result.recorded ? "saved" : "not saved"}`))
+      .then(result => console.log(`Startup pool collection complete: ${result.count} new-feed pools; refreshed ${result.refreshed || 0}/${result.refreshAttempted || 0} tracked pools; ${result.refreshFailed || 0} failed`))
       .catch(error => console.error("Startup pool collection failed:",error.message,error.detail || ""));
+    const interval = 15 * 60 * 1000;
     setInterval(() => {
       collectNewPools()
-        .then(result => console.log(`Scheduled pool collection complete: ${result.count} pools; ${result.recorded ? "saved" : "not saved"}`))
+        .then(result => console.log(`Scheduled pool collection complete: ${result.count} new-feed pools; refreshed ${result.refreshed || 0}/${result.refreshAttempted || 0} tracked pools; ${result.refreshFailed || 0} failed`))
         .catch(error => console.error("Scheduled pool collection failed:",error.message,error.detail || ""));
     }, interval);
-    console.log("Automatic pool collection scheduled every 6 hours while this service is running.");
+    console.log("Pool collection scheduled every 15 minutes while this service is running; up to 50 previously tracked pools are refreshed per run, with a six-hour per-pool snapshot interval.");
   }
   app.listen(PORT,() => console.log(`Solana Longtail Radar running on port ${PORT}; database ${db ? "ready" : "not configured"}`));
 }).catch(error => {
