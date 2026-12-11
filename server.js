@@ -240,6 +240,9 @@ app.get("*",(_req,res) => res.sendFile(path.join(__dirname,"public","index.html"
 initDatabase().then(() => {
   if (db) {
     const interval = 6 * 60 * 60 * 1000;
+    collectNewPools()
+      .then(result => console.log(`Startup pool collection complete: ${result.count} pools; ${result.recorded ? "saved" : "not saved"}`))
+      .catch(error => console.error("Startup pool collection failed:",error.message,error.detail || ""));
     setInterval(() => {
       collectNewPools()
         .then(result => console.log(`Scheduled pool collection complete: ${result.count} pools; ${result.recorded ? "saved" : "not saved"}`))
