@@ -142,7 +142,9 @@ function renderResearchTable() {
     const initial = p.initial_liquidity_usd == null ? "—" : "$" + compact(Number(p.initial_liquidity_usd));
     const current = p.last_liquidity_usd == null ? "—" : "$" + compact(Number(p.last_liquidity_usd));
     const retention = (v,period) => v == null ? '<span class="retention-pending">Awaiting '+period+' snapshot</span>' : '<span class="'+(v >= 100 ? "positive" : "negative")+'">'+Number(v).toFixed(1)+'%</span>';
-    return '<tr><td><div class="asset-cell">'+name+'</div><span class="asset-symbol">'+short(p.pool_address,7)+'</span></td><td>'+((p.dex_id || "—").replace(/</g,"&lt;"))+'</td><td>'+seen+'</td><td>'+initial+'</td><td>'+current+'</td><td>'+retention(p.retention_24h,"24H")+'</td><td>'+retention(p.retention_48h,"48H")+'</td><td>'+retention(p.retention_7d,"7D")+'</td><td>'+retention(p.retention_30d,"30D")+'</td><td>'+lastSeen+'</td><td>'+Number(p.snapshots || 0)+'</td></tr>';
+    const address = p.pool_address || "";
+    const poolUrl = "https://www.geckoterminal.com/solana/pools/" + encodeURIComponent(address);
+    return '<tr><td><div class="asset-cell">'+name+'</div><div class="tracked-pool-links"><code title="'+address+'">'+short(address,7)+'</code><button type="button" class="copy-address-btn" data-copy-address="'+address+'" aria-label="Copy pool contract address">COPY CA</button><a href="'+poolUrl+'" target="_blank" rel="noopener noreferrer" class="pool-explorer-link">VIEW ON COINGECKO ↗</a></div></td><td>'+((p.dex_id || "—").replace(/</g,"&lt;"))+'</td><td>'+seen+'</td><td>'+initial+'</td><td>'+current+'</td><td>'+retention(p.retention_24h,"24H")+'</td><td>'+retention(p.retention_48h,"48H")+'</td><td>'+retention(p.retention_7d,"7D")+'</td><td>'+retention(p.retention_30d,"30D")+'</td><td>'+lastSeen+'</td><td>'+Number(p.snapshots || 0)+'</td></tr>';
   }).join("") : '<tr><td colspan="11" class="table-loading">No pools match these filters. Try a broader search or reset the filters.</td></tr>';
 }
 function renderSurvival(data) {
@@ -220,6 +222,19 @@ document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", (
   else $("pool-query").focus();
 }));
 $("collect-pools-btn").addEventListener("click", collectNewPools);
+$("survival-table").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-copy-address]");
+  if (!button) return;
+  const address = button.dataset.copyAddress;
+  try {
+    await navigator.clipboard.writeText(address);
+    toast("Pool contract address copied");
+    button.textContent = "COPIED";
+    setTimeout(() => { if (button.isConnected) button.textContent = "COPY CA"; }, 1600);
+  } catch (error) {
+    toast("Copy failed. Select the address and copy it manually.");
+  }
+});
 ["research-query","research-dex","research-min-liquidity","research-sort"].forEach(id => $(id).addEventListener(id === "research-query" ? "input" : "change", renderResearchTable));
 $("research-reset").addEventListener("click", () => { $("research-query").value=""; $("research-dex").value=""; $("research-min-liquidity").value="0"; $("research-sort").value="newest"; renderResearchTable(); });
 Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork()]);
