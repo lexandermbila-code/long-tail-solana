@@ -55,6 +55,18 @@
         <div id="narrative-grid" class="narrative-grid"><div class="loading-card">Comparing sector performance<span class="loading-bar"></span></div></div>
       </section>
 
+      <section class="section-block" id="survival">
+        <div class="section-heading"><div><div class="eyebrow">LONGITUDINAL LIQUIDITY RESEARCH</div><h2>Launchpad survival study</h2><p>Track newly discovered Solana pools and measure how liquidity changes over time.</p></div><button id="collect-pools-btn" class="refresh-btn">＋ Collect new pools</button></div>
+        <div class="survival-stats" id="survival-stats">
+          <article class="metric-card"><div class="metric-top">POOLS TRACKED</div><div class="metric-value">—</div><div class="metric-foot">Building the first cohort</div></article>
+          <article class="metric-card"><div class="metric-top">ADDED IN 7 DAYS</div><div class="metric-value">—</div><div class="metric-foot">Newly observed pools</div></article>
+          <article class="metric-card"><div class="metric-top">ADDED IN 30 DAYS</div><div class="metric-value">—</div><div class="metric-foot">Newly observed pools</div></article>
+          <article class="metric-card"><div class="metric-top">SEEN IN 24 HOURS</div><div class="metric-value">—</div><div class="metric-foot">Recently refreshed pools</div></article>
+        </div>
+        <div class="survival-method" id="survival-method">Collect a baseline to begin measuring liquidity retention. Seven- and 30-day results will appear as pools mature.</div>
+        <div class="table-wrap"><table><thead><tr><th>POOL</th><th>FIRST SEEN</th><th>BASELINE LIQUIDITY</th><th>CURRENT LIQUIDITY</th><th>7D RETENTION</th><th>30D RETENTION</th></tr></thead><tbody id="survival-table"><tr><td colspan="6" class="table-loading">Loading tracked pools…</td></tr></tbody></table></div>
+      </section>
+
       <section class="section-block" id="pools">
         <div class="section-heading"><div><div class="eyebrow">ON-CHAIN DISCOVERY</div><h2>Trending Solana pools</h2><p>Explore pools gaining attention across the Solana network.</p></div><span class="section-index">02 / DISCOVER</span></div>
         <div class="pool-toolbar"><div class="pool-tabs"><button class="tab active" data-pool-tab="trending">Trending</button><button class="tab" data-pool-tab="search">Search pools</button></div><form id="pool-search" class="search-form"><input id="pool-query" placeholder="Search token, symbol or pool address" autocomplete="off"><button type="submit">Search ↗</button></form></div>
