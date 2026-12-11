@@ -77,6 +77,11 @@
           <article class="metric-card"><div class="metric-top">SEEN IN 24 HOURS</div><div class="metric-value">—</div><div class="metric-foot">Recently refreshed pools</div></article>
         </div>
         <div class="survival-method" id="survival-method">Collect a baseline to begin measuring liquidity retention. Seven- and 30-day results will appear as pools mature.</div>
+        <div class="chart-panel">
+          <div class="chart-heading"><div><div class="metric-top">COHORT PERFORMANCE</div><h3>Median liquidity retention</h3><p>Share of baseline liquidity at each observation milestone.</p></div><a class="export-btn" href="/api/solana/survival.csv">↓ Download CSV</a></div>
+          <div id="retention-chart" class="retention-chart" role="img" aria-label="Median liquidity retention by observation milestone"><div class="chart-empty">Waiting for measured cohort observations.</div></div>
+          <div class="chart-legend"><span><i></i> Median retention</span><span>100% = baseline liquidity</span></div>
+        </div>
         <div class="cohort-grid" id="cohort-grid" aria-live="polite">
           <article class="metric-card"><div class="metric-top">24H COHORT</div><div class="metric-value">—</div><div class="metric-foot">Waiting for measured pools</div></article>
           <article class="metric-card"><div class="metric-top">48H COHORT</div><div class="metric-value">—</div><div class="metric-foot">Waiting for measured pools</div></article>
