@@ -130,7 +130,7 @@ async function loadPools(path = "/api/solana/trending-pools") {
     $("pool-grid").innerHTML = `<div class="empty-card">${error.message}<br><br>Check your API plan access and try again.</div>`;
   }
 }
-$("refresh-btn").addEventListener("click", async () => { await $("collect-pools-btn").addEventListener("click", collectNewPools);\nPromise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival()]); toast("Market data refreshed"); });
+$("refresh-btn").addEventListener("click", async () => { await Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival()]); toast("Market data refreshed"); });
 $("pool-search").addEventListener("submit", async (event) => {
   event.preventDefault();
   const query = $("pool-query").value.trim();
