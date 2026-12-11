@@ -219,13 +219,39 @@ async function loadSurvival() {
   try { renderSurvival(await api("/api/solana/survival")); }
   catch (error) { $("survival-table").innerHTML = `<tr><td colspan="11" class="table-loading">${error.message}</td></tr>`; }
 }
+
+function renderCollectorStatus(data) {
+  const c = data.collector || {};
+  const d = data.database || {};
+  const coverage = Number(data.coveragePercent || 0);
+  const state = $("collector-state");
+  state.textContent = c.running ? "COLLECTING" : c.lastError ? "ATTENTION" : "MONITORING";
+  state.classList.toggle("is-running", Boolean(c.running));
+  state.classList.toggle("has-error", Boolean(c.lastError));
+  const metrics = [
+    ["REFRESH COVERAGE", coverage.toFixed(1) + "%"],
+    ["WAITING IN QUEUE", Number(d.due_ready || 0).toLocaleString()],
+    ["RETRY BACKOFF", Number(d.retry_wait || 0).toLocaleString()],
+    ["SAVED SNAPSHOTS", Number(d.total_snapshots || 0).toLocaleString()]
+  ];
+  $("collector-metrics").innerHTML = metrics.map(([label,value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join("");
+  const latest = d.latest_snapshot_at ? new Date(d.latest_snapshot_at).toLocaleString() : "No snapshots yet";
+  const lastRun = c.lastRun?.updatedAt ? new Date(c.lastRun.updatedAt).toLocaleString() : "No completed run in this process";
+  const runSummary = c.lastRun ? `Last run: ${c.lastRun.refreshed}/${c.lastRun.refreshAttempted} refreshed · ${c.lastRun.refreshFailed} failed · ${c.lastRun.count} new-feed pools.` : "No completed run recorded in this process.";
+  const errorText = c.lastError ? ` Latest error: ${c.lastError}` : "";
+  $("collector-detail").textContent = `Tracked: ${Number(d.tracked_pools || 0).toLocaleString()} · Valid baselines: ${Number(d.pools_with_valid_baseline || 0).toLocaleString()} · Pools with refresh errors: ${Number(d.pools_with_refresh_errors || 0).toLocaleString()} · ${Number(d.due_total || 0).toLocaleString()} due overall. Latest snapshot: ${latest}. ${runSummary} Last run finished: ${lastRun}. Batch ${c.batchSize || 0}, ${c.concurrency || 0} concurrent requests, six-hour snapshot interval; scheduled every ${c.scheduleMinutes || 0} minutes while service is awake.${errorText}`;
+}
+async function loadCollectorStatus() {
+  try { renderCollectorStatus(await api("/api/solana/collector-status")); }
+  catch (error) { $("collector-detail").textContent = "Collector status unavailable: " + error.message; }
+}
 async function collectNewPools() {
   const button = $("collect-pools-btn");
   button.disabled = true; button.textContent = "Collecting…";
   try {
     const result = await api("/api/solana/new-pools");
-    await loadSurvival();
-    toast(`Collected ${result.count} new-pool records${result.recorded ? " and saved snapshots" : ""}`);
+    await Promise.all([loadSurvival(),loadCollectorStatus()]);
+    toast(`Collected ${result.count} new-pool records · refreshed ${result.refreshed || 0}/${result.refreshAttempted || 0} tracked pools · ${result.refreshFailed || 0} failed`);
   } catch (error) { toast(error.message); }
   finally { button.disabled = false; button.textContent = "＋ Collect new pools"; }
 }
@@ -252,7 +278,7 @@ async function loadPools(path = "/api/solana/trending-pools") {
     $("pool-grid").innerHTML = `<div class="empty-card">${error.message}<br><br>Check your API plan access and try again.</div>`;
   }
 }
-$("refresh-btn").addEventListener("click", async () => { await Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork()]); toast("Market data refreshed"); });
+$("refresh-btn").addEventListener("click", async () => { await Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork(), loadCollectorStatus()]); toast("Market data refreshed"); });
 $("pool-search").addEventListener("submit", async (event) => {
   event.preventDefault();
   const query = $("pool-query").value.trim();
