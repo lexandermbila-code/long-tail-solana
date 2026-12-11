@@ -123,6 +123,55 @@ async function recordPoolSnapshots(pools, included = []) {
   }
 }
 
+
+const SOLANA_RPC_URL = "https://api.mainnet-beta.solana.com";
+let solanaNetworkCache = { time: 0, data: null };
+async function solanaRpc(method, params = []) {
+  const response = await fetch(SOLANA_RPC_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params }),
+    signal: AbortSignal.timeout(12_000)
+  });
+  if (!response.ok) throw new Error(`Solana RPC returned ${response.status}`);
+  const payload = await response.json();
+  if (payload.error) throw new Error(payload.error.message || "Solana RPC request failed");
+  return payload.result;
+}
+
+app.get("/api/solana/network", async (_req, res) => {
+  if (solanaNetworkCache.data && Date.now() - solanaNetworkCache.time < 30_000) {
+    return res.json(solanaNetworkCache.data);
+  }
+  try {
+    const [slot, blockHeight, epoch, samples] = await Promise.all([
+      solanaRpc("getSlot", [{ commitment: "confirmed" }]),
+      solanaRpc("getBlockHeight", [{ commitment: "confirmed" }]),
+      solanaRpc("getEpochInfo", [{ commitment: "confirmed" }]),
+      solanaRpc("getRecentPerformanceSamples", [5])
+    ]);
+    const sampleRows = Array.isArray(samples) ? samples : [];
+    const totalTransactions = sampleRows.reduce((sum, sample) => sum + Number(sample.numTransactions || 0), 0);
+    const totalSeconds = sampleRows.reduce((sum, sample) => sum + Number(sample.samplePeriodSecs || 0), 0);
+    const result = {
+      slot,
+      blockHeight,
+      epoch: epoch.epoch,
+      epochProgress: epoch.slotsInEpoch ? Number((epoch.slotIndex / epoch.slotsInEpoch * 100).toFixed(1)) : null,
+      recentTransactions: totalTransactions,
+      averageTps: totalSeconds ? Number((totalTransactions / totalSeconds).toFixed(1)) : null,
+      sampleCount: sampleRows.length,
+      updatedAt: new Date().toISOString(),
+      source: "Solana mainnet-beta JSON-RPC"
+    };
+    solanaNetworkCache = { time: Date.now(), data: result };
+    res.json(result);
+  } catch (error) {
+    console.error("Solana network status failed:", error.message);
+    res.status(502).json({ error: "Solana mainnet network data is temporarily unavailable.", hint: error.message });
+  }
+});
+
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, configured: Boolean(API_KEY), databaseConfigured: Boolean(db), provider: "CoinGecko", timestamp: new Date().toISOString() });
 });
