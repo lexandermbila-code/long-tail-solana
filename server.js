@@ -363,7 +363,7 @@ app.get("/api/solana/survival.csv", async (_req,res) => {
     `);
     const columns = [
       "pool_address","pool_name","dex_id","base_token_symbol","pool_created_at","first_seen_at","last_seen_at",
-      "baseline_liquidity_usd","current_liquidity_usd","snapshots_count",
+      "baseline_liquidity_usd","last_observed_liquidity_usd","snapshots_count",
       "liquidity_24h_usd","observed_24h_at","retention_24h_pct",
       "liquidity_48h_usd","observed_48h_at","retention_48h_pct",
       "liquidity_7d_usd","observed_7d_at","retention_7d_pct",
@@ -411,14 +411,14 @@ async function refreshTrackedPools(limit = TRACKED_POOL_REFRESH_BATCH) {
     WHERE NOT EXISTS (
       SELECT 1 FROM solana_pool_snapshots s
       WHERE s.pool_address = r.pool_address
-        AND s.observed_at > NOW() - INTERVAL '6 hours'
+        AND s.observed_at > NOW() - ($2 * INTERVAL '1 millisecond')
     )
     ORDER BY COALESCE(
       (SELECT MAX(s2.observed_at) FROM solana_pool_snapshots s2 WHERE s2.pool_address = r.pool_address),
       '-infinity'::timestamptz
     ) ASC, r.first_seen_at ASC
     LIMIT $1
-  `,[limit]);
+  `,[limit,POOL_SNAPSHOT_INTERVAL_MS]);
 
   let refreshed = 0;
   let failed = 0;
