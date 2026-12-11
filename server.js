@@ -62,6 +62,16 @@ app.get("/api/overview", async (_req, res) => {
   }
 });
 
+app.get("/api/narratives", async (_req, res) => {
+  try {
+    const categories = await cg("/coins/categories", { order: "market_cap_change_24h_desc" });
+    res.json({ categories: (categories || []).slice(0, 12), updatedAt: new Date().toISOString() });
+  } catch (error) {
+    console.error("Narratives request failed:", error.message, error.detail || "");
+    res.status(error.status || 502).json({ error: "Could not load sector market data.", hint: "Check CoinGecko API access for the categories endpoint." });
+  }
+});
+
 app.get("/api/solana/trending-pools", async (_req, res) => {
   try {
     const data = await cg("/onchain/networks/solana/trending_pools", { page: 1 });
