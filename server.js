@@ -235,10 +235,22 @@ app.get("/api/solana/survival", async (_req,res) => {
       db.query(`
         SELECT r.pool_address,r.pool_name,r.dex_id,r.base_token_symbol,r.pool_created_at,
           r.first_seen_at,r.initial_liquidity_usd,r.last_liquidity_usd,
+          s24.reserve_in_usd AS liquidity_24h,s24.observed_at AS observed_24h,
+          s48.reserve_in_usd AS liquidity_48h,s48.observed_at AS observed_48h,
           s7.reserve_in_usd AS liquidity_7d,s7.observed_at AS observed_7d,
           s30.reserve_in_usd AS liquidity_30d,s30.observed_at AS observed_30d,
           (SELECT COUNT(*)::int FROM solana_pool_snapshots sx WHERE sx.pool_address=r.pool_address) AS snapshots
         FROM solana_pool_registry r
+        LEFT JOIN LATERAL (
+          SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
+          WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '24 hours'
+          ORDER BY observed_at ASC LIMIT 1
+        ) s24 ON TRUE
+        LEFT JOIN LATERAL (
+          SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
+          WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '48 hours'
+          ORDER BY observed_at ASC LIMIT 1
+        ) s48 ON TRUE
         LEFT JOIN LATERAL (
           SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
           WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '7 days'
@@ -255,13 +267,17 @@ app.get("/api/solana/survival", async (_req,res) => {
     const pools = rows.rows.map(p => {
       const initial = p.initial_liquidity_usd == null ? null : Number(p.initial_liquidity_usd);
       const current = p.last_liquidity_usd == null ? null : Number(p.last_liquidity_usd);
+      const at24 = p.liquidity_24h == null ? null : Number(p.liquidity_24h);
+      const at48 = p.liquidity_48h == null ? null : Number(p.liquidity_48h);
       const at7 = p.liquidity_7d == null ? null : Number(p.liquidity_7d);
       const at30 = p.liquidity_30d == null ? null : Number(p.liquidity_30d);
-      return {...p,initial_liquidity_usd:initial,last_liquidity_usd:current,liquidity_7d:at7,liquidity_30d:at30,
+      return {...p,initial_liquidity_usd:initial,last_liquidity_usd:current,liquidity_24h:at24,liquidity_48h:at48,liquidity_7d:at7,liquidity_30d:at30,
+        retention_24h:initial > 0 && at24 != null ? Number((at24/initial*100).toFixed(1)) : null,
+        retention_48h:initial > 0 && at48 != null ? Number((at48/initial*100).toFixed(1)) : null,
         retention_7d:initial > 0 && at7 != null ? Number((at7/initial*100).toFixed(1)) : null,
         retention_30d:initial > 0 && at30 != null ? Number((at30/initial*100).toFixed(1)) : null};
     });
-    res.json({summary:summary.rows[0],pools,methodology:"Retention compares the first liquidity observation recorded by this app with the first saved snapshot at or after 7 or 30 days. Historical values before tracking began are not inferred.",updatedAt:new Date().toISOString()});
+    res.json({summary:summary.rows[0],pools,methodology:"Retention compares each pool's first recorded liquidity baseline with the first saved snapshot at or after 24 hours, 48 hours, 7 days or 30 days. Snapshots are collected at most once every six hours while the service is running. Historical values before tracking began are not inferred; pending milestones mean the required observation has not yet been recorded.",updatedAt:new Date().toISOString()});
   } catch(error) {
     console.error("Survival query failed:",error.message);
     res.status(500).json({error:"Could not read pool survival data."});
