@@ -107,4 +107,4 @@ document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", (
   if (tab.dataset.poolTab === "trending") { $("pool-query").value = ""; loadPools(); }
   else $("pool-query").focus();
 }));
-Promise.all([loadOverview(), loadPools()]);
+Promise.all([loadOverview(), loadPools(), loadNarratives()]);
