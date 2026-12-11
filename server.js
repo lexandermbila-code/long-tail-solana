@@ -50,6 +50,8 @@ async function initDatabase() {
       base_token_address TEXT,
       base_token_name TEXT,
       base_token_symbol TEXT,
+      base_token_image_url TEXT,
+      dex_image_url TEXT,
       pool_created_at TIMESTAMPTZ,
       first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       initial_liquidity_usd NUMERIC,
@@ -66,6 +68,8 @@ async function initDatabase() {
       volume_24h_usd NUMERIC,
       base_token_price_usd NUMERIC
     );
+    ALTER TABLE solana_pool_registry ADD COLUMN IF NOT EXISTS base_token_image_url TEXT;
+    ALTER TABLE solana_pool_registry ADD COLUMN IF NOT EXISTS dex_image_url TEXT;
     CREATE INDEX IF NOT EXISTS solana_pool_snapshots_pool_time_idx
       ON solana_pool_snapshots(pool_address, observed_at);
     CREATE INDEX IF NOT EXISTS solana_pool_registry_first_seen_idx
@@ -97,19 +101,21 @@ async function recordPoolSnapshots(pools, included = []) {
     const token = includedMap.get(f.baseId) || {};
     await db.query(`
       INSERT INTO solana_pool_registry
-        (pool_address,pool_name,dex_id,base_token_address,base_token_name,base_token_symbol,pool_created_at,initial_liquidity_usd,initial_volume_24h_usd,last_seen_at,last_liquidity_usd,last_volume_24h_usd)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NOW(),$8,$9)
+        (pool_address,pool_name,dex_id,base_token_address,base_token_name,base_token_symbol,base_token_image_url,dex_image_url,pool_created_at,initial_liquidity_usd,initial_volume_24h_usd,last_seen_at,last_liquidity_usd,last_volume_24h_usd)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW(),$10,$11)
       ON CONFLICT (pool_address) DO UPDATE SET
         pool_name=EXCLUDED.pool_name,
         dex_id=COALESCE(EXCLUDED.dex_id,solana_pool_registry.dex_id),
         base_token_address=COALESCE(EXCLUDED.base_token_address,solana_pool_registry.base_token_address),
         base_token_name=COALESCE(EXCLUDED.base_token_name,solana_pool_registry.base_token_name),
         base_token_symbol=COALESCE(EXCLUDED.base_token_symbol,solana_pool_registry.base_token_symbol),
+        base_token_image_url=COALESCE(EXCLUDED.base_token_image_url,solana_pool_registry.base_token_image_url),
+        dex_image_url=COALESCE(EXCLUDED.dex_image_url,solana_pool_registry.dex_image_url),
         pool_created_at=COALESCE(EXCLUDED.pool_created_at,solana_pool_registry.pool_created_at),
         last_seen_at=NOW(),
         last_liquidity_usd=EXCLUDED.last_liquidity_usd,
         last_volume_24h_usd=EXCLUDED.last_volume_24h_usd
-    `, [f.address,f.name,f.dexId,token.address || null,token.name || null,token.symbol || null,f.createdAt,f.liquidity,f.volume]);
+    `, [f.address,f.name,f.dexId,token.address || null,token.name || null,token.symbol || null,token.image_url || token.image?.thumb || null,(includedMap.get(f.dexId) || {}).image_url || null,f.createdAt,f.liquidity,f.volume]);
     const recent = await db.query(
       "SELECT observed_at FROM solana_pool_snapshots WHERE pool_address=$1 ORDER BY observed_at DESC LIMIT 1",
       [f.address]
@@ -268,7 +274,7 @@ app.get("/api/solana/survival", async (_req,res) => {
         ORDER BY age
       `),
       db.query(`
-        SELECT r.pool_address,r.pool_name,r.dex_id,r.base_token_symbol,r.pool_created_at,
+        SELECT r.pool_address,r.pool_name,r.dex_id,r.base_token_symbol,r.base_token_image_url,r.dex_image_url,r.pool_created_at,
           r.first_seen_at,r.last_seen_at,r.initial_liquidity_usd,r.last_liquidity_usd,
           s24.reserve_in_usd AS liquidity_24h,s24.observed_at AS observed_24h,
           s48.reserve_in_usd AS liquidity_48h,s48.observed_at AS observed_48h,
