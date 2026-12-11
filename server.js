@@ -280,7 +280,7 @@ app.get("/api/solana/survival", async (_req,res) => {
           UNION ALL SELECT '7D', INTERVAL '7 days', 3
           UNION ALL SELECT '30D', INTERVAL '30 days', 4
         ), cohort AS (
-          SELECT COALESCE(r.dex_id,'Unknown DEX') AS dex_id,m.label,m.age,
+          SELECT COALESCE(r.dex_id,'Unknown DEX') AS dex_id,m.label,m.age,m.sort_order,
             r.first_seen_at,r.initial_liquidity_usd,s.reserve_in_usd
           FROM milestones m
           CROSS JOIN solana_pool_registry r
