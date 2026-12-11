@@ -230,7 +230,7 @@ app.get("/api/solana/pools", async (req,res) => {
 app.get("/api/solana/survival", async (_req,res) => {
   if (!db) return res.status(503).json({error:"Survival tracking database is not connected yet."});
   try {
-    const [summary, cohorts, rows] = await Promise.all([
+    const [summary, cohorts, dexComparisons, rows] = await Promise.all([
       db.query(`
         SELECT COUNT(*)::int AS tracked_pools,
           COUNT(*) FILTER (WHERE first_seen_at >= NOW() - INTERVAL '7 days')::int AS added_7d,
@@ -272,6 +272,40 @@ app.get("/api/solana/survival", async (_req,res) => {
         FROM cohort
         GROUP BY label,age
         ORDER BY age
+      `),
+      db.query(`
+        WITH milestones AS (
+          SELECT '24H'::text AS label, INTERVAL '24 hours' AS age, 1 AS sort_order
+          UNION ALL SELECT '48H', INTERVAL '48 hours', 2
+          UNION ALL SELECT '7D', INTERVAL '7 days', 3
+          UNION ALL SELECT '30D', INTERVAL '30 days', 4
+        ), cohort AS (
+          SELECT COALESCE(r.dex_id,'Unknown DEX') AS dex_id,m.label,m.age,
+            r.first_seen_at,r.initial_liquidity_usd,s.reserve_in_usd
+          FROM milestones m
+          CROSS JOIN solana_pool_registry r
+          LEFT JOIN LATERAL (
+            SELECT reserve_in_usd
+            FROM solana_pool_snapshots
+            WHERE pool_address=r.pool_address
+              AND observed_at >= r.first_seen_at + m.age
+            ORDER BY observed_at ASC
+            LIMIT 1
+          ) s ON TRUE
+        )
+        SELECT dex_id,label,sort_order,
+          COUNT(*) FILTER (WHERE first_seen_at + age <= NOW())::int AS eligible,
+          COUNT(*) FILTER (WHERE first_seen_at + age <= NOW()
+            AND initial_liquidity_usd > 0 AND reserve_in_usd IS NOT NULL)::int AS measured,
+          COUNT(*) FILTER (WHERE first_seen_at + age <= NOW()
+            AND initial_liquidity_usd > 0 AND reserve_in_usd >= initial_liquidity_usd)::int AS retained_or_grown,
+          percentile_cont(0.5) WITHIN GROUP (
+            ORDER BY (reserve_in_usd / NULLIF(initial_liquidity_usd,0) * 100)::double precision
+          ) FILTER (WHERE first_seen_at + age <= NOW()
+            AND initial_liquidity_usd > 0 AND reserve_in_usd IS NOT NULL) AS median_retention
+        FROM cohort
+        GROUP BY dex_id,label,sort_order
+        ORDER BY dex_id,sort_order
       `),
       db.query(`
         SELECT r.pool_address,r.pool_name,r.dex_id,r.base_token_symbol,r.base_token_image_url,r.dex_image_url,r.pool_created_at,
@@ -318,7 +352,7 @@ app.get("/api/solana/survival", async (_req,res) => {
         retention_7d:initial > 0 && at7 != null ? Number((at7/initial*100).toFixed(1)) : null,
         retention_30d:initial > 0 && at30 != null ? Number((at30/initial*100).toFixed(1)) : null};
     });
-    res.json({summary:summary.rows[0],cohorts:cohorts.rows,pools,methodology:"Retention compares each pool's first recorded liquidity baseline with the first saved snapshot at or after 24 hours, 48 hours, 7 days or 30 days. Snapshots are collected at most once every six hours while the service is running. Historical values before tracking began are not inferred; pending milestones mean the required observation has not yet been recorded.",updatedAt:new Date().toISOString()});
+    res.json({summary:summary.rows[0],cohorts:cohorts.rows,dexComparisons:dexComparisons.rows,pools,methodology:"Retention compares each pool's first recorded liquidity baseline with the first saved snapshot at or after 24 hours, 48 hours, 7 days or 30 days. Snapshots are collected at most once every six hours while the service is running. Historical values before tracking began are not inferred; pending milestones mean the required observation has not yet been recorded.",updatedAt:new Date().toISOString()});
   } catch(error) {
     console.error("Survival query failed:",error.message);
     res.status(500).json({error:"Could not read pool survival data."});
