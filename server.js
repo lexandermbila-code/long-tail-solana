@@ -70,6 +70,9 @@ async function initDatabase() {
     );
     ALTER TABLE solana_pool_registry ADD COLUMN IF NOT EXISTS base_token_image_url TEXT;
     ALTER TABLE solana_pool_registry ADD COLUMN IF NOT EXISTS dex_image_url TEXT;
+    ALTER TABLE solana_pool_registry ADD COLUMN IF NOT EXISTS last_refresh_attempt_at TIMESTAMPTZ;
+    ALTER TABLE solana_pool_registry ADD COLUMN IF NOT EXISTS refresh_failures INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE solana_pool_registry ADD COLUMN IF NOT EXISTS last_refresh_error TEXT;
     CREATE INDEX IF NOT EXISTS solana_pool_snapshots_pool_time_idx
       ON solana_pool_snapshots(pool_address, observed_at);
     CREATE INDEX IF NOT EXISTS solana_pool_registry_first_seen_idx
@@ -433,9 +436,13 @@ app.get("/api/solana/survival.csv", async (_req,res) => {
   }
 });
 
-const TRACKED_POOL_REFRESH_BATCH = 50;
+const TRACKED_POOL_REFRESH_BATCH = 100;
 const POOL_SNAPSHOT_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const POOL_REFRESH_CONCURRENCY = 5;
 let poolCollectionInProgress = false;
+const collectorStatus = {
+  running:false, startedAt:null, finishedAt:null, lastRun:null, lastError:null
+};
 
 async function refreshTrackedPools(limit = TRACKED_POOL_REFRESH_BATCH) {
   if (!db) return {attempted:0,refreshed:0,failed:0};
@@ -447,6 +454,11 @@ async function refreshTrackedPools(limit = TRACKED_POOL_REFRESH_BATCH) {
       WHERE s.pool_address = r.pool_address
         AND s.observed_at > NOW() - ($2 * INTERVAL '1 millisecond')
     )
+      AND (
+        r.last_refresh_attempt_at IS NULL
+        OR r.last_refresh_attempt_at <= NOW() -
+          (LEAST(60, 5 * POWER(2, LEAST(COALESCE(r.refresh_failures,0),4)))::int * INTERVAL '1 minute')
+      )
     ORDER BY COALESCE(
       (SELECT MAX(s2.observed_at) FROM solana_pool_snapshots s2 WHERE s2.pool_address = r.pool_address),
       '-infinity'::timestamptz
@@ -456,18 +468,72 @@ async function refreshTrackedPools(limit = TRACKED_POOL_REFRESH_BATCH) {
 
   let refreshed = 0;
   let failed = 0;
-  for (const row of due.rows) {
-    try {
-      const detail = await cg(`/onchain/networks/solana/pools/${encodeURIComponent(row.pool_address)}`);
-      if (!detail.data) throw new Error("Pool detail response did not include pool data.");
-      await recordPoolSnapshots([detail.data],detail.included || []);
-      refreshed += 1;
-    } catch (error) {
-      failed += 1;
-      console.error(`Tracked pool refresh failed for ${row.pool_address}:`,error.message,error.detail || "");
+  let cursor = 0;
+  async function worker() {
+    while (true) {
+      const index = cursor++;
+      if (index >= due.rows.length) return;
+      const row = due.rows[index];
+      try {
+        await db.query(
+          "UPDATE solana_pool_registry SET last_refresh_attempt_at=NOW() WHERE pool_address=$1",
+          [row.pool_address]
+        );
+        const detail = await cg(`/onchain/networks/solana/pools/${encodeURIComponent(row.pool_address)}`);
+        if (!detail.data) throw new Error("Pool detail response did not include pool data.");
+        await recordPoolSnapshots([detail.data],detail.included || []);
+        await db.query(
+          "UPDATE solana_pool_registry SET refresh_failures=0,last_refresh_error=NULL WHERE pool_address=$1",
+          [row.pool_address]
+        );
+        refreshed += 1;
+      } catch (error) {
+        failed += 1;
+        const message = String(error.detail || error.message || "Unknown refresh error").slice(0,500);
+        await db.query(
+          "UPDATE solana_pool_registry SET last_refresh_attempt_at=NOW(),refresh_failures=COALESCE(refresh_failures,0)+1,last_refresh_error=$2 WHERE pool_address=$1",
+          [row.pool_address,message]
+        ).catch(updateError => console.error("Could not save pool refresh failure:",updateError.message));
+        console.error(`Tracked pool refresh failed for ${row.pool_address}:`,message);
+      }
     }
   }
+  const workers = Math.min(POOL_REFRESH_CONCURRENCY,due.rows.length);
+  await Promise.all(Array.from({length:workers},() => worker()));
   return {attempted:due.rows.length,refreshed,failed};
+}
+
+async function getCollectorDatabaseStatus() {
+  if (!db) return null;
+  const result = await db.query(`
+    SELECT
+      COUNT(*)::int AS tracked_pools,
+      COUNT(*) FILTER (WHERE initial_liquidity_usd > 0)::int AS pools_with_valid_baseline,
+      COUNT(*) FILTER (WHERE refresh_failures > 0)::int AS pools_with_refresh_errors,
+      COUNT(*) FILTER (WHERE NOT EXISTS (
+        SELECT 1 FROM solana_pool_snapshots s
+        WHERE s.pool_address=r.pool_address
+          AND s.observed_at > NOW() - (${POOL_SNAPSHOT_INTERVAL_MS} * INTERVAL '1 millisecond')
+      ))::int AS due_total,
+      COUNT(*) FILTER (WHERE NOT EXISTS (
+        SELECT 1 FROM solana_pool_snapshots s
+        WHERE s.pool_address=r.pool_address
+          AND s.observed_at > NOW() - (${POOL_SNAPSHOT_INTERVAL_MS} * INTERVAL '1 millisecond')
+      ) AND (last_refresh_attempt_at IS NULL OR last_refresh_attempt_at <= NOW() -
+        (LEAST(60, 5 * POWER(2, LEAST(COALESCE(refresh_failures,0),4)))::int * INTERVAL '1 minute')
+      ))::int AS due_ready,
+      COUNT(*) FILTER (WHERE NOT EXISTS (
+        SELECT 1 FROM solana_pool_snapshots s
+        WHERE s.pool_address=r.pool_address
+          AND s.observed_at > NOW() - (${POOL_SNAPSHOT_INTERVAL_MS} * INTERVAL '1 millisecond')
+      ) AND last_refresh_attempt_at IS NOT NULL AND last_refresh_attempt_at > NOW() -
+        (LEAST(60, 5 * POWER(2, LEAST(COALESCE(refresh_failures,0),4)))::int * INTERVAL '1 minute')
+      ))::int AS retry_wait,
+      (SELECT COUNT(*)::int FROM solana_pool_snapshots) AS total_snapshots,
+      (SELECT MAX(observed_at) FROM solana_pool_snapshots) AS latest_snapshot_at
+    FROM solana_pool_registry r
+  `);
+  return result.rows[0];
 }
 
 async function collectNewPools() {
@@ -475,20 +541,55 @@ async function collectNewPools() {
     return {skipped:true,reason:"A pool collection run is already in progress.",count:0,recorded:Boolean(db)};
   }
   poolCollectionInProgress = true;
+  collectorStatus.running = true;
+  collectorStatus.startedAt = new Date().toISOString();
+  collectorStatus.lastError = null;
   try {
     const data = await cg("/onchain/networks/solana/new_pools",{page:1});
     const pools = data.data || [];
     if (db && pools.length) await recordPoolSnapshots(pools,data.included || []);
     const refresh = await refreshTrackedPools();
-    return {
-      pools,included:data.included || [],recorded:Boolean(db),count:pools.length,
-      refreshed:refresh.refreshed,refreshAttempted:refresh.attempted,refreshFailed:refresh.failed,
-      updatedAt:new Date().toISOString()
+    const run = {
+      count:pools.length,refreshed:refresh.refreshed,refreshAttempted:refresh.attempted,
+      refreshFailed:refresh.failed,updatedAt:new Date().toISOString()
     };
+    collectorStatus.lastRun = run;
+    collectorStatus.finishedAt = run.updatedAt;
+    return {
+      pools,included:data.included || [],recorded:Boolean(db),...run
+    };
+  } catch (error) {
+    collectorStatus.lastError = String(error.detail || error.message || "Collection failed").slice(0,500);
+    collectorStatus.finishedAt = new Date().toISOString();
+    throw error;
   } finally {
+    collectorStatus.running = false;
     poolCollectionInProgress = false;
   }
 }
+
+app.get("/api/solana/collector-status", async (_req,res) => {
+  try {
+    const database = await getCollectorDatabaseStatus();
+    res.json({
+      collector:{
+        ...collectorStatus,
+        batchSize:TRACKED_POOL_REFRESH_BATCH,
+        concurrency:POOL_REFRESH_CONCURRENCY,
+        snapshotIntervalHours:POOL_SNAPSHOT_INTERVAL_MS / 3_600_000,
+        scheduleMinutes:15
+      },
+      database,
+      coveragePercent:database && database.tracked_pools
+        ? Number(((database.tracked_pools - database.due_total) / database.tracked_pools * 100).toFixed(1))
+        : 0,
+      updatedAt:new Date().toISOString()
+    });
+  } catch (error) {
+    console.error("Collector status query failed:",error.message);
+    res.status(500).json({error:"Could not read snapshot collection status."});
+  }
+});
 
 app.get("/api/solana/new-pools", async (_req,res) => {
   try {
@@ -512,7 +613,7 @@ initDatabase().then(() => {
         .then(result => console.log(`Scheduled pool collection complete: ${result.count} new-feed pools; refreshed ${result.refreshed || 0}/${result.refreshAttempted || 0} tracked pools; ${result.refreshFailed || 0} failed`))
         .catch(error => console.error("Scheduled pool collection failed:",error.message,error.detail || ""));
     }, interval);
-    console.log("Pool collection scheduled every 15 minutes while this service is running; up to 50 previously tracked pools are refreshed per run, with a six-hour per-pool snapshot interval.");
+    console.log(`Pool collection scheduled every 15 minutes while this service is running; up to ${TRACKED_POOL_REFRESH_BATCH} previously tracked pools are refreshed per run with ${POOL_REFRESH_CONCURRENCY} concurrent requests and a six-hour per-pool snapshot interval.`);
   }
   app.listen(PORT,() => console.log(`Solana Longtail Radar running on port ${PORT}; database ${db ? "ready" : "not configured"}`));
 }).catch(error => {
