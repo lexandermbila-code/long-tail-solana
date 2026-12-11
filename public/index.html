@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080b12" />
+  <meta name="description" content="Discover Solana's long tail with market analytics and on-chain liquidity data powered by CoinGecko." />
+  <title>Longtail Radar — Solana Market Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">L</span><span>LONGTAIL<span class="brand-muted">RADAR</span></span></a>
+      <div class="side-label">WORKSPACE</div>
+      <a class="nav-item active" href="#overview"><span>◫</span> Market overview</a>
+      <a class="nav-item" href="#pools"><span>⌁</span> Solana pools</a>
+      <a class="nav-item" href="#markets"><span>▥</span> Market watch</a>
+      <div class="sidebar-bottom">
+        <div class="network-pill"><i></i><span>Solana ecosystem</span></div>
+        <div class="sidebar-note">Market intelligence for the assets beyond the headlines.</div>
+        <div class="coingecko-mark">DATA PROVIDED BY <strong>COINGECKO</strong></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">L</span> LONGTAIL RADAR</div>
+        <div class="breadcrumb">MARKETS <span>/</span> OVERVIEW</div>
+        <div class="top-actions"><span class="live-dot"></span><span id="last-updated">Connecting to market data</span><button id="refresh-btn" class="refresh-btn" title="Refresh data">↻ <span>Refresh</span></button></div>
+      </header>
+
+      <section class="hero" id="overview">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span> SOLANA MARKET INTELLIGENCE</div>
+          <h1>Find the signal<br><em>in the long tail.</em></h1>
+          <p class="hero-copy">A clearer view of the tokens, pools and market movements shaping the Solana ecosystem.</p>
+        </div>
+        <div class="hero-orbit" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit-core">◎</div><span class="orbit-tag tag-a">SOLANA</span><span class="orbit-tag tag-b">ON-CHAIN</span></div>
+      </section>
+
+      <section class="metrics-grid" aria-label="Market statistics">
+        <article class="metric-card"><div class="metric-top">TOTAL CRYPTO MARKET CAP <span>↗</span></div><div class="metric-value" id="market-cap">—</div><div class="metric-foot" id="market-cap-change">Global market value</div></article>
+        <article class="metric-card"><div class="metric-top">24H TRADING VOLUME <span>◷</span></div><div class="metric-value" id="market-volume">—</div><div class="metric-foot">Across tracked crypto markets</div></article>
+        <article class="metric-card"><div class="metric-top">BTC DOMINANCE <span>◈</span></div><div class="metric-value" id="btc-dominance">—</div><div class="metric-foot">Share of total market cap</div></article>
+        <article class="metric-card sol-card"><div class="metric-top">SOL PRICE <span>◎</span></div><div class="metric-value" id="sol-price">—</div><div class="metric-foot" id="sol-change">Solana · 24h change</div></article>
+      </section>
+
+      <section class="section-block" id="pools">
+        <div class="section-heading"><div><div class="eyebrow">ON-CHAIN DISCOVERY</div><h2>Trending Solana pools</h2><p>Explore pools gaining attention across the Solana network.</p></div><span class="section-index">01 / DISCOVER</span></div>
+        <div class="pool-toolbar"><div class="pool-tabs"><button class="tab active" data-pool-tab="trending">Trending</button><button class="tab" data-pool-tab="search">Search pools</button></div><form id="pool-search" class="search-form"><input id="pool-query" placeholder="Search token, symbol or pool address" autocomplete="off"><button type="submit">Search ↗</button></form></div>
+        <div id="pool-grid" class="pool-grid"><div class="loading-card">Loading Solana pool data<span class="loading-bar"></span></div></div>
+      </section>
+
+      <section class="section-block" id="markets">
+        <div class="section-heading"><div><div class="eyebrow">GLOBAL CONTEXT</div><h2>Market watch</h2><p>Large-cap benchmarks to put the wider market in context.</p></div><span class="section-index">02 / TRACK</span></div>
+        <div class="table-wrap"><table><thead><tr><th>ASSET</th><th>PRICE</th><th>24H</th><th>MARKET CAP</th><th>7D TREND</th></tr></thead><tbody id="market-table"><tr><td colspan="5" class="table-loading">Fetching market data…</td></tr></tbody></table></div>
+      </section>
+      <footer><span>LONGTAIL RADAR <span class="footer-sep">/</span> BUILT FOR THE SOLANA ECOSYSTEM</span><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko ↗</a></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
