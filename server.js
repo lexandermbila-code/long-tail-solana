@@ -219,12 +219,16 @@ app.get("/api/solana/survival", async (_req,res) => {
   }
 });
 
+async function collectNewPools() {
+  const data = await cg("/onchain/networks/solana/new_pools",{page:1});
+  const pools = data.data || [];
+  if (db && pools.length) await recordPoolSnapshots(pools,data.included || []);
+  return {pools,included:data.included || [],recorded:Boolean(db),count:pools.length,updatedAt:new Date().toISOString()};
+}
+
 app.get("/api/solana/new-pools", async (_req,res) => {
   try {
-    const data = await cg("/onchain/networks/solana/new_pools",{page:1});
-    const pools = data.data || [];
-    if (db && pools.length) await recordPoolSnapshots(pools,data.included || []);
-    res.json({pools,included:data.included || [],recorded:Boolean(db),count:pools.length,updatedAt:new Date().toISOString()});
+    res.json(await collectNewPools());
   } catch(error) {
     console.error("New pool collection failed:",error.message,error.detail || "");
     res.status(error.status || 502).json({error:"Could not collect new Solana pools.",hint:error.message});
@@ -234,6 +238,15 @@ app.get("/api/solana/new-pools", async (_req,res) => {
 app.get("*",(_req,res) => res.sendFile(path.join(__dirname,"public","index.html")));
 
 initDatabase().then(() => {
+  if (db) {
+    const interval = 6 * 60 * 60 * 1000;
+    setInterval(() => {
+      collectNewPools()
+        .then(result => console.log(`Scheduled pool collection complete: ${result.count} pools; ${result.recorded ? "saved" : "not saved"}`))
+        .catch(error => console.error("Scheduled pool collection failed:",error.message,error.detail || ""));
+    }, interval);
+    console.log("Automatic pool collection scheduled every 6 hours while this service is running.");
+  }
   app.listen(PORT,() => console.log(`Solana Longtail Radar running on port ${PORT}; database ${db ? "ready" : "not configured"}`));
 }).catch(error => {
   console.error("Database initialization failed:",error.message);
