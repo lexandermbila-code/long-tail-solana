@@ -260,7 +260,7 @@ app.get("/api/solana/survival", async (_req,res) => {
           COUNT(*) FILTER (WHERE first_seen_at + age <= NOW()
             AND initial_liquidity_usd > 0 AND reserve_in_usd < initial_liquidity_usd)::int AS below_baseline,
           percentile_cont(0.5) WITHIN GROUP (
-            ORDER BY reserve_in_usd / NULLIF(initial_liquidity_usd,0) * 100
+            ORDER BY (reserve_in_usd / NULLIF(initial_liquidity_usd,0) * 100)::double precision
           ) FILTER (WHERE first_seen_at + age <= NOW()
             AND initial_liquidity_usd > 0 AND reserve_in_usd IS NOT NULL) AS median_retention
         FROM cohort
