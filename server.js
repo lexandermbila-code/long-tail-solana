@@ -1,5 +1,6 @@
 const express = require("express");
 const path = require("path");
+const { Pool } = require("pg");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -7,6 +8,11 @@ const API_KEY = process.env.COINGECKO_API_KEY;
 const BASE_URL = (process.env.COINGECKO_BASE_URL || "https://pro-api.coingecko.com/api/v3").replace(/\/$/, "");
 const IS_PRO = BASE_URL.includes("pro-api.coingecko.com");
 const API_HEADER = IS_PRO ? "x-cg-pro-api-key" : "x-cg-demo-api-key";
+const db = process.env.DATABASE_URL ? new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false,
+  max: 5
+}) : null;
 
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -19,7 +25,6 @@ async function cg(pathname, params = {}) {
   const cacheKey = url.toString();
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.time < 60_000) return cached.data;
-
   const headers = { accept: "application/json" };
   if (API_KEY) headers[API_HEADER] = API_KEY;
   const response = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
@@ -35,68 +40,202 @@ async function cg(pathname, params = {}) {
   return data;
 }
 
+async function initDatabase() {
+  if (!db) return;
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS solana_pool_registry (
+      pool_address TEXT PRIMARY KEY,
+      pool_name TEXT,
+      dex_id TEXT,
+      base_token_address TEXT,
+      base_token_name TEXT,
+      base_token_symbol TEXT,
+      pool_created_at TIMESTAMPTZ,
+      first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      initial_liquidity_usd NUMERIC,
+      initial_volume_24h_usd NUMERIC,
+      last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      last_liquidity_usd NUMERIC,
+      last_volume_24h_usd NUMERIC
+    );
+    CREATE TABLE IF NOT EXISTS solana_pool_snapshots (
+      id BIGSERIAL PRIMARY KEY,
+      pool_address TEXT NOT NULL REFERENCES solana_pool_registry(pool_address) ON DELETE CASCADE,
+      observed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      reserve_in_usd NUMERIC,
+      volume_24h_usd NUMERIC,
+      base_token_price_usd NUMERIC
+    );
+    CREATE INDEX IF NOT EXISTS solana_pool_snapshots_pool_time_idx
+      ON solana_pool_snapshots(pool_address, observed_at);
+    CREATE INDEX IF NOT EXISTS solana_pool_registry_first_seen_idx
+      ON solana_pool_registry(first_seen_at);
+  `);
+}
+
+function poolFields(pool) {
+  const a = pool.attributes || {};
+  const rel = pool.relationships || {};
+  const baseId = rel.base_token?.data?.id || null;
+  const dexId = rel.dex?.data?.id || null;
+  const address = a.address || (pool.id || "").split("_").slice(1).join("_");
+  return {
+    address, name: a.name || "Unnamed pool", dexId, baseId,
+    createdAt: a.pool_created_at || null,
+    liquidity: a.reserve_in_usd == null ? null : Number(a.reserve_in_usd),
+    volume: a.volume_usd?.h24 == null ? null : Number(a.volume_usd.h24),
+    price: a.base_token_price_usd == null ? null : Number(a.base_token_price_usd)
+  };
+}
+
+async function recordPoolSnapshots(pools, included = []) {
+  if (!db) throw new Error("Database is not configured.");
+  const includedMap = new Map(included.map(item => [item.id, item.attributes || {}]));
+  for (const pool of pools) {
+    const f = poolFields(pool);
+    if (!f.address) continue;
+    const token = includedMap.get(f.baseId) || {};
+    await db.query(`
+      INSERT INTO solana_pool_registry
+        (pool_address,pool_name,dex_id,base_token_address,base_token_name,base_token_symbol,pool_created_at,initial_liquidity_usd,initial_volume_24h_usd,last_seen_at,last_liquidity_usd,last_volume_24h_usd)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NOW(),$8,$9)
+      ON CONFLICT (pool_address) DO UPDATE SET
+        pool_name=EXCLUDED.pool_name,
+        dex_id=COALESCE(EXCLUDED.dex_id,solana_pool_registry.dex_id),
+        base_token_address=COALESCE(EXCLUDED.base_token_address,solana_pool_registry.base_token_address),
+        base_token_name=COALESCE(EXCLUDED.base_token_name,solana_pool_registry.base_token_name),
+        base_token_symbol=COALESCE(EXCLUDED.base_token_symbol,solana_pool_registry.base_token_symbol),
+        pool_created_at=COALESCE(EXCLUDED.pool_created_at,solana_pool_registry.pool_created_at),
+        last_seen_at=NOW(),
+        last_liquidity_usd=EXCLUDED.last_liquidity_usd,
+        last_volume_24h_usd=EXCLUDED.last_volume_24h_usd
+    `, [f.address,f.name,f.dexId,token.address || null,token.name || null,token.symbol || null,f.createdAt,f.liquidity,f.volume]);
+    const recent = await db.query(
+      "SELECT observed_at FROM solana_pool_snapshots WHERE pool_address=$1 ORDER BY observed_at DESC LIMIT 1",
+      [f.address]
+    );
+    if (!recent.rows.length || Date.now() - new Date(recent.rows[0].observed_at).getTime() >= 6 * 60 * 60 * 1000) {
+      await db.query(
+        "INSERT INTO solana_pool_snapshots (pool_address,reserve_in_usd,volume_24h_usd,base_token_price_usd) VALUES ($1,$2,$3,$4)",
+        [f.address,f.liquidity,f.volume,f.price]
+      );
+    }
+  }
+}
+
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, configured: Boolean(API_KEY), provider: "CoinGecko", timestamp: new Date().toISOString() });
+  res.json({ ok: true, configured: Boolean(API_KEY), databaseConfigured: Boolean(db), provider: "CoinGecko", timestamp: new Date().toISOString() });
 });
 
 app.get("/api/overview", async (_req, res) => {
   try {
     const [global, markets] = await Promise.all([
       cg("/global"),
-      cg("/coins/markets", {
-        vs_currency: "usd",
-        order: "market_cap_desc",
-        per_page: 30,
-        page: 1,
-        sparkline: true,
-        price_change_percentage: "24h,7d"
-      })
+      cg("/coins/markets", { vs_currency:"usd",order:"market_cap_desc",per_page:30,page:1,sparkline:true,price_change_percentage:"24h,7d" })
     ]);
-    res.json({ global: global.data, markets, updatedAt: new Date().toISOString() });
+    res.json({ global:global.data,markets,updatedAt:new Date().toISOString() });
   } catch (error) {
-    console.error("Overview request failed:", error.message, error.detail || "");
-    res.status(error.status || 502).json({
-      error: "Could not load CoinGecko market data.",
-      hint: !API_KEY ? "Add COINGECKO_API_KEY to your server environment." : "Check your CoinGecko API key, plan access and API base URL."
-    });
+    console.error("Overview request failed:",error.message,error.detail || "");
+    res.status(error.status || 502).json({ error:"Could not load CoinGecko market data.",hint:!API_KEY ? "Add COINGECKO_API_KEY to your server environment." : "Check your CoinGecko API key, plan access and API base URL." });
   }
 });
 
-app.get("/api/narratives", async (_req, res) => {
+app.get("/api/narratives", async (_req,res) => {
   try {
-    const categories = await cg("/coins/categories", { order: "market_cap_change_24h_desc" });
-    res.json({ categories: (categories || []).slice(0, 12), updatedAt: new Date().toISOString() });
-  } catch (error) {
-    console.error("Narratives request failed:", error.message, error.detail || "");
-    res.status(error.status || 502).json({ error: "Could not load sector market data.", hint: "Check CoinGecko API access for the categories endpoint." });
+    const categories = await cg("/coins/categories",{order:"market_cap_change_24h_desc"});
+    res.json({categories:(categories || []).slice(0,12),updatedAt:new Date().toISOString()});
+  } catch(error) {
+    console.error("Narratives request failed:",error.message,error.detail || "");
+    res.status(error.status || 502).json({error:"Could not load sector market data.",hint:"Check CoinGecko API access for the categories endpoint."});
   }
 });
 
-app.get("/api/solana/trending-pools", async (_req, res) => {
+app.get("/api/solana/trending-pools", async (_req,res) => {
   try {
-    const data = await cg("/onchain/networks/solana/trending_pools", { page: 1 });
-    res.json({ pools: data.data || [], included: data.included || [], updatedAt: new Date().toISOString() });
-  } catch (error) {
-    console.error("Solana pools request failed:", error.message, error.detail || "");
-    res.status(error.status || 502).json({
-      error: "Could not load Solana trending pools.",
-      hint: "This endpoint may require access enabled for your CoinGecko plan."
-    });
+    const data = await cg("/onchain/networks/solana/trending_pools",{page:1});
+    res.json({pools:data.data || [],included:data.included || [],updatedAt:new Date().toISOString()});
+  } catch(error) {
+    console.error("Solana pools request failed:",error.message,error.detail || "");
+    res.status(error.status || 502).json({error:"Could not load Solana trending pools.",hint:"This endpoint may require access enabled for your CoinGecko plan."});
   }
 });
 
-app.get("/api/solana/pools", async (req, res) => {
+app.get("/api/solana/pools", async (req,res) => {
   const query = String(req.query.q || "").trim();
-  if (!query || query.length > 100) return res.status(400).json({ error: "Enter a token name, symbol or pool address." });
+  if (!query || query.length > 100) return res.status(400).json({error:"Enter a token name, symbol or pool address."});
   try {
-    const data = await cg("/onchain/search/pools", { query, network: "solana", page: 1 });
-    res.json({ pools: data.data || [], included: data.included || [] });
-  } catch (error) {
-    console.error("Solana search failed:", error.message, error.detail || "");
-    res.status(error.status || 502).json({ error: "Search is unavailable right now." });
+    const data = await cg("/onchain/search/pools",{query,network:"solana",page:1});
+    res.json({pools:data.data || [],included:data.included || []});
+  } catch(error) {
+    console.error("Solana search failed:",error.message,error.detail || "");
+    res.status(error.status || 502).json({error:"Search is unavailable right now."});
   }
 });
 
-app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
+app.get("/api/solana/survival", async (_req,res) => {
+  if (!db) return res.status(503).json({error:"Survival tracking database is not connected yet."});
+  try {
+    const [summary, rows] = await Promise.all([
+      db.query(`
+        SELECT COUNT(*)::int AS tracked_pools,
+          COUNT(*) FILTER (WHERE first_seen_at >= NOW() - INTERVAL '7 days')::int AS added_7d,
+          COUNT(*) FILTER (WHERE first_seen_at >= NOW() - INTERVAL '30 days')::int AS added_30d,
+          COUNT(*) FILTER (WHERE last_seen_at >= NOW() - INTERVAL '24 hours')::int AS seen_24h
+        FROM solana_pool_registry
+      `),
+      db.query(`
+        SELECT r.pool_address,r.pool_name,r.dex_id,r.base_token_symbol,r.pool_created_at,
+          r.first_seen_at,r.initial_liquidity_usd,r.last_liquidity_usd,
+          s7.reserve_in_usd AS liquidity_7d,s7.observed_at AS observed_7d,
+          s30.reserve_in_usd AS liquidity_30d,s30.observed_at AS observed_30d,
+          (SELECT COUNT(*)::int FROM solana_pool_snapshots sx WHERE sx.pool_address=r.pool_address) AS snapshots
+        FROM solana_pool_registry r
+        LEFT JOIN LATERAL (
+          SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
+          WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '7 days'
+          ORDER BY observed_at ASC LIMIT 1
+        ) s7 ON TRUE
+        LEFT JOIN LATERAL (
+          SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
+          WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '30 days'
+          ORDER BY observed_at ASC LIMIT 1
+        ) s30 ON TRUE
+        ORDER BY r.first_seen_at DESC LIMIT 100
+      `)
+    ]);
+    const pools = rows.rows.map(p => {
+      const initial = p.initial_liquidity_usd == null ? null : Number(p.initial_liquidity_usd);
+      const current = p.last_liquidity_usd == null ? null : Number(p.last_liquidity_usd);
+      const at7 = p.liquidity_7d == null ? null : Number(p.liquidity_7d);
+      const at30 = p.liquidity_30d == null ? null : Number(p.liquidity_30d);
+      return {...p,initial_liquidity_usd:initial,last_liquidity_usd:current,liquidity_7d:at7,liquidity_30d:at30,
+        retention_7d:initial > 0 && at7 != null ? Number((at7/initial*100).toFixed(1)) : null,
+        retention_30d:initial > 0 && at30 != null ? Number((at30/initial*100).toFixed(1)) : null};
+    });
+    res.json({summary:summary.rows[0],pools,methodology:"Retention compares the first liquidity observation recorded by this app with the first saved snapshot at or after 7 or 30 days. Historical values before tracking began are not inferred.",updatedAt:new Date().toISOString()});
+  } catch(error) {
+    console.error("Survival query failed:",error.message);
+    res.status(500).json({error:"Could not read pool survival data."});
+  }
+});
 
-app.listen(PORT, () => console.log(`Solana Longtail Radar running on port ${PORT}`));
+app.get("/api/solana/new-pools", async (_req,res) => {
+  try {
+    const data = await cg("/onchain/networks/solana/new_pools",{page:1});
+    const pools = data.data || [];
+    if (db && pools.length) await recordPoolSnapshots(pools,data.included || []);
+    res.json({pools,included:data.included || [],recorded:Boolean(db),count:pools.length,updatedAt:new Date().toISOString()});
+  } catch(error) {
+    console.error("New pool collection failed:",error.message,error.detail || "");
+    res.status(error.status || 502).json({error:"Could not collect new Solana pools.",hint:error.message});
+  }
+});
+
+app.get("*",(_req,res) => res.sendFile(path.join(__dirname,"public","index.html")));
+
+initDatabase().then(() => {
+  app.listen(PORT,() => console.log(`Solana Longtail Radar running on port ${PORT}; database ${db ? "ready" : "not configured"}`));
+}).catch(error => {
+  console.error("Database initialization failed:",error.message);
+  app.listen(PORT,() => console.log(`Solana Longtail Radar running on port ${PORT}; database initialization failed`));
+});
