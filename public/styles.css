@@ -4,3 +4,6 @@
 
 .network-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
 @media(max-width:760px){.network-stats{grid-template-columns:repeat(2,1fr)}}
+
+.cohort-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 12px}.cohort-grid .metric-card{min-width:0}.cohort-detail{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font:9px var(--mono)}.cohort-share{margin-top:7px;color:#8c9aaa;font:9px var(--mono)}
+@media(max-width:760px){.cohort-grid{grid-template-columns:repeat(2,1fr)}.cohort-detail{flex-direction:column;gap:4px}}
