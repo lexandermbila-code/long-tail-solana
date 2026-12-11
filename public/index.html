@@ -77,6 +77,16 @@
           <article class="metric-card"><div class="metric-top">SEEN IN 24 HOURS</div><div class="metric-value">—</div><div class="metric-foot">Recently refreshed pools</div></article>
         </div>
         <div class="survival-method" id="survival-method">Collect a baseline to begin measuring liquidity retention. Seven- and 30-day results will appear as pools mature.</div>
+        <div class="collector-panel" aria-live="polite">
+          <div class="collector-heading"><div><div class="metric-top">DATA COLLECTION HEALTH</div><h3>Snapshot collector</h3></div><span id="collector-state" class="collector-state">Checking…</span></div>
+          <div id="collector-metrics" class="collector-metrics">
+            <div><span>REFRESH COVERAGE</span><strong>—</strong></div>
+            <div><span>WAITING IN QUEUE</span><strong>—</strong></div>
+            <div><span>RETRY BACKOFF</span><strong>—</strong></div>
+            <div><span>SAVED SNAPSHOTS</span><strong>—</strong></div>
+          </div>
+          <div id="collector-detail" class="collector-detail">Checking the latest collection status…</div>
+        </div>
         <div class="chart-panel">
           <div class="chart-heading"><div><div class="metric-top">COHORT PERFORMANCE</div><h3>Median liquidity retention</h3><p>Share of baseline liquidity at each observation milestone.</p></div><a class="export-btn" href="/api/solana/survival.csv">↓ Download CSV</a></div>
           <div id="retention-chart" class="retention-chart" role="img" aria-label="Median liquidity retention by observation milestone"><div class="chart-empty">Waiting for measured cohort observations.</div></div>
