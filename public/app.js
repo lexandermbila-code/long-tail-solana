@@ -144,7 +144,9 @@ function renderResearchTable() {
     const retention = (v,period) => v == null ? '<span class="retention-pending">Awaiting '+period+' snapshot</span>' : '<span class="'+(v >= 100 ? "positive" : "negative")+'">'+Number(v).toFixed(1)+'%</span>';
     const address = p.pool_address || "";
     const poolUrl = "https://www.geckoterminal.com/solana/pools/" + encodeURIComponent(address);
-    return '<tr><td><div class="asset-cell">'+name+'</div><div class="tracked-pool-links"><code title="'+address+'">'+short(address,7)+'</code><button type="button" class="copy-address-btn" data-copy-address="'+address+'" aria-label="Copy pool contract address">COPY CA</button><a href="'+poolUrl+'" target="_blank" rel="noopener noreferrer" class="pool-explorer-link">VIEW ON COINGECKO ↗</a></div></td><td>'+((p.dex_id || "—").replace(/</g,"&lt;"))+'</td><td>'+seen+'</td><td>'+initial+'</td><td>'+current+'</td><td>'+retention(p.retention_24h,"24H")+'</td><td>'+retention(p.retention_48h,"48H")+'</td><td>'+retention(p.retention_7d,"7D")+'</td><td>'+retention(p.retention_30d,"30D")+'</td><td>'+lastSeen+'</td><td>'+Number(p.snapshots || 0)+'</td></tr>';
+    const tokenLogo = p.base_token_image_url ? '<img class="token-logo" src="'+p.base_token_image_url+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '<span class="token-logo-fallback">◎</span>';
+    const dexLogo = p.dex_image_url ? '<img class="dex-logo" src="'+p.dex_image_url+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '';
+    return '<tr><td><div class="asset-cell">'+tokenLogo+name+'</div><div class="tracked-pool-links"><code title="'+address+'">'+short(address,7)+'</code><button type="button" class="copy-address-btn" data-copy-address="'+address+'" aria-label="Copy pool contract address">COPY CA</button><a href="'+poolUrl+'" target="_blank" rel="noopener noreferrer" class="pool-explorer-link">VIEW ON COINGECKO ↗</a></div></td><td><span class="dex-cell">'+dexLogo+(p.dex_id || "—")+'</span></td><td>'+seen+'</td><td>'+initial+'</td><td>'+current+'</td><td>'+retention(p.retention_24h,"24H")+'</td><td>'+retention(p.retention_48h,"48H")+'</td><td>'+retention(p.retention_7d,"7D")+'</td><td>'+retention(p.retention_30d,"30D")+'</td><td>'+lastSeen+'</td><td>'+Number(p.snapshots || 0)+'</td></tr>';
   }).join("") : '<tr><td colspan="11" class="table-loading">No pools match these filters. Try a broader search or reset the filters.</td></tr>';
 }
 function renderSurvival(data) {
@@ -189,21 +191,24 @@ async function collectNewPools() {
   finally { button.disabled = false; button.textContent = "＋ Collect new pools"; }
 }
 
-function poolCard(pool) {
+function poolCard(pool, includedMap = new Map()) {
   const a = pool.attributes || {};
+  const baseId = pool.relationships?.base_token?.data?.id;
+  const token = includedMap.get(baseId) || {};
+  const tokenLogo = token.image_url || token.image?.thumb || token.image?.small || "";
   const base = a.base_token_price_usd ? money(a.base_token_price_usd, Number(a.base_token_price_usd) < 1 ? 6 : 3) : "—";
   const name = a.name || "Unnamed pool";
   const address = a.address || pool.id?.split("_").slice(1).join("_") || "";
   const txns = a.transactions?.h24;
   const buys = txns?.buys ?? 0, sells = txns?.sells ?? 0;
-  return `<article class="pool-card"><div class="pool-card-top"><div><div class="pool-name">${name}</div><div class="pool-pair">${a.pool_created_at ? "CREATED " + new Date(a.pool_created_at).toLocaleDateString() : "SOLANA DEX POOL"}</div></div><span class="pool-chain">SOLANA</span></div><div class="pool-stats"><div class="pool-stat"><label>BASE PRICE</label><strong>${base}</strong></div><div class="pool-stat"><label>24H VOLUME</label><strong>${a.volume_usd?.h24 ? "$"+compact(Number(a.volume_usd.h24)) : "—"}</strong></div><div class="pool-stat"><label>LIQUIDITY</label><strong>${a.reserve_in_usd ? "$"+compact(Number(a.reserve_in_usd)) : "—"}</strong></div></div><a class="pool-address" href="https://www.geckoterminal.com/solana/pools/${encodeURIComponent(address)}" target="_blank" rel="noreferrer">${short(address,9)} · VIEW ON GECKOTERMINAL ↗</a></article>`;
+  return `<article class="pool-card"><div class="pool-card-top"><div class="pool-title-wrap">${tokenLogo ? '<img class="pool-token-logo" src="'+tokenLogo+'" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="pool-token-logo-fallback">◎</span>'}<div><div class="pool-name">${name}</div><div class="pool-pair">${a.pool_created_at ? "CREATED " + new Date(a.pool_created_at).toLocaleDateString() : "SOLANA DEX POOL"}</div></div></div><span class="pool-chain"><img src="https://cdn.simpleicons.org/solana/9945FF" alt="Solana" loading="lazy"> SOLANA</span></div><div class="pool-stats"><div class="pool-stat"><label>BASE PRICE</label><strong>${base}</strong></div><div class="pool-stat"><label>24H VOLUME</label><strong>${a.volume_usd?.h24 ? "$"+compact(Number(a.volume_usd.h24)) : "—"}</strong></div><div class="pool-stat"><label>LIQUIDITY</label><strong>${a.reserve_in_usd ? "$"+compact(Number(a.reserve_in_usd)) : "—"}</strong></div></div><a class="pool-address" href="https://www.geckoterminal.com/solana/pools/${encodeURIComponent(address)}" target="_blank" rel="noreferrer">${short(address,9)} · VIEW ON GECKOTERMINAL ↗</a></article>`;
 }
 async function loadPools(path = "/api/solana/trending-pools") {
   $("pool-grid").innerHTML = '<div class="loading-card">Loading Solana pool data<span class="loading-bar"></span></div>';
   try {
     const data = await api(path);
     const pools = data.pools || [];
-    $("pool-grid").innerHTML = pools.length ? pools.slice(0,12).map(poolCard).join("") : '<div class="empty-card">No pools found. Try another search.</div>';
+    $("pool-grid").innerHTML = pools.length ? pools.slice(0,12).map(pool => poolCard(pool, new Map((data.included || []).map(item => [item.id,item.attributes || {}])))).join("") : '<div class="empty-card">No pools found. Try another search.</div>';
   } catch (error) {
     $("pool-grid").innerHTML = `<div class="empty-card">${error.message}<br><br>Check your API plan access and try again.</div>`;
   }
