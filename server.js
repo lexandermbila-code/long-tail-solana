@@ -600,6 +600,8 @@ app.get("/api/solana/new-pools", async (_req,res) => {
   }
 });
 
+app.get("/health",(_req,res) => res.status(200).json({status:"ok"}));
+
 app.get("*",(_req,res) => res.sendFile(path.join(__dirname,"public","index.html")));
 
 initDatabase().then(() => {
@@ -615,8 +617,12 @@ initDatabase().then(() => {
     }, interval);
     console.log(`Pool collection scheduled every 15 minutes while this service is running; up to ${TRACKED_POOL_REFRESH_BATCH} previously tracked pools are refreshed per run with ${POOL_REFRESH_CONCURRENCY} concurrent requests and a six-hour per-pool snapshot interval.`);
   }
-  app.listen(PORT,() => console.log(`Solana Longtail Radar running on port ${PORT}; database ${db ? "ready" : "not configured"}`));
+  const server = app.listen(PORT,"0.0.0.0",() => console.log(`Solana Longtail Radar running on port ${PORT}; database ${db ? "ready" : "not configured"}`));
+  server.keepAliveTimeout = 120000;
+  server.headersTimeout = 125000;
 }).catch(error => {
   console.error("Database initialization failed:",error.message);
-  app.listen(PORT,() => console.log(`Solana Longtail Radar running on port ${PORT}; database initialization failed`));
+  const server = app.listen(PORT,"0.0.0.0",() => console.log(`Solana Longtail Radar running on port ${PORT}; database initialization failed`));
+  server.keepAliveTimeout = 120000;
+  server.headersTimeout = 125000;
 });
