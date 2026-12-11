@@ -75,6 +75,42 @@ async function loadOverview() {
     toast(error.message);
   }
 }
+
+function renderSurvival(data) {
+  const s = data.summary || {};
+  const cards = [
+    ["POOLS TRACKED", s.tracked_pools ?? 0, "In the research registry"],
+    ["ADDED IN 7 DAYS", s.added_7d ?? 0, "Newly observed pools"],
+    ["ADDED IN 30 DAYS", s.added_30d ?? 0, "Newly observed pools"],
+    ["SEEN IN 24 HOURS", s.seen_24h ?? 0, "Recently refreshed pools"]
+  ];
+  $("survival-stats").innerHTML = cards.map(([label,value,foot]) => `<article class="metric-card"><div class="metric-top">${label}</div><div class="metric-value">${Number(value).toLocaleString()}</div><div class="metric-foot">${foot}</div></article>`).join("");
+  $("survival-method").textContent = data.methodology || "Retention is calculated from observed liquidity snapshots.";
+  const pools = data.pools || [];
+  $("survival-table").innerHTML = pools.length ? pools.map(p => {
+    const name = p.pool_name || p.base_token_symbol || short(p.pool_address,6);
+    const seen = p.first_seen_at ? new Date(p.first_seen_at).toLocaleDateString() : "—";
+    const initial = p.initial_liquidity_usd == null ? "—" : "$" + compact(Number(p.initial_liquidity_usd));
+    const current = p.last_liquidity_usd == null ? "—" : "$" + compact(Number(p.last_liquidity_usd));
+    const retention = v => v == null ? '<span class="retention-pending">Collecting</span>' : `<span class="${v >= 100 ? "positive" : "negative"}">${v.toFixed(1)}%</span>`;
+    return `<tr><td><div class="asset-cell">${name}</div><span class="asset-symbol">${short(p.pool_address,7)}</span></td><td>${seen}</td><td>${initial}</td><td>${current}</td><td>${retention(p.retention_7d)}</td><td>${retention(p.retention_30d)}</td></tr>`;
+  }).join("") : '<tr><td colspan="6" class="table-loading">No pools recorded yet. Select “Collect new pools” to create the first baseline.</td></tr>';
+}
+async function loadSurvival() {
+  try { renderSurvival(await api("/api/solana/survival")); }
+  catch (error) { $("survival-table").innerHTML = `<tr><td colspan="6" class="table-loading">${error.message}</td></tr>`; }
+}
+async function collectNewPools() {
+  const button = $("collect-pools-btn");
+  button.disabled = true; button.textContent = "Collecting…";
+  try {
+    const result = await api("/api/solana/new-pools");
+    await loadSurvival();
+    toast(`Collected ${result.count} new-pool records${result.recorded ? " and saved snapshots" : ""}`);
+  } catch (error) { toast(error.message); }
+  finally { button.disabled = false; button.textContent = "＋ Collect new pools"; }
+}
+
 function poolCard(pool) {
   const a = pool.attributes || {};
   const base = a.base_token_price_usd ? money(a.base_token_price_usd, Number(a.base_token_price_usd) < 1 ? 6 : 3) : "—";
@@ -94,7 +130,7 @@ async function loadPools(path = "/api/solana/trending-pools") {
     $("pool-grid").innerHTML = `<div class="empty-card">${error.message}<br><br>Check your API plan access and try again.</div>`;
   }
 }
-$("refresh-btn").addEventListener("click", async () => { await Promise.all([loadOverview(), loadPools(), loadNarratives()]); toast("Market data refreshed"); });
+$("refresh-btn").addEventListener("click", async () => { await $("collect-pools-btn").addEventListener("click", collectNewPools);\nPromise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival()]); toast("Market data refreshed"); });
 $("pool-search").addEventListener("submit", async (event) => {
   event.preventDefault();
   const query = $("pool-query").value.trim();
