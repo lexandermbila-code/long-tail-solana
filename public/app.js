@@ -160,6 +160,33 @@ function renderResearchTable() {
     return '<tr><td><div class="asset-cell">'+tokenLogo+name+'</div><div class="tracked-pool-links"><code title="'+address+'">'+short(address,7)+'</code><button type="button" class="copy-address-btn" data-copy-address="'+address+'" aria-label="Copy pool contract address">COPY CA</button><a href="'+poolUrl+'" target="_blank" rel="noopener noreferrer" class="pool-explorer-link">VIEW ON COINGECKO ↗</a></div></td><td><span class="dex-cell">'+dexLogo+(p.dex_id || "—")+'</span></td><td>'+seen+'</td><td>'+initial+'</td><td>'+current+'</td><td>'+retention(p.retention_24h,"24H")+'</td><td>'+retention(p.retention_48h,"48H")+'</td><td>'+retention(p.retention_7d,"7D")+'</td><td>'+retention(p.retention_30d,"30D")+'</td><td>'+lastSeen+'</td><td>'+Number(p.snapshots || 0)+'</td></tr>';
   }).join("") : '<tr><td colspan="11" class="table-loading">No pools match these filters. Try a broader search or reset the filters.</td></tr>';
 }
+function renderDexComparison(rows = []) {
+  const target = $("dex-comparison-table");
+  const labels = ["24H","48H","7D","30D"];
+  const groups = new Map();
+  rows.forEach(row => {
+    if (!groups.has(row.dex_id)) groups.set(row.dex_id, new Map());
+    groups.get(row.dex_id).set(row.label, row);
+  });
+  if (!groups.size) {
+    target.innerHTML = '<tr><td colspan="5" class="table-loading">No DEX observations are available yet.</td></tr>';
+    return;
+  }
+  const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+  target.innerHTML = [...groups.entries()].sort((a,b) => a[0].localeCompare(b[0])).map(([dex, milestones]) => {
+    const cells = labels.map(label => {
+      const row = milestones.get(label);
+      if (!row) return '<td><span class="dex-no-data">—</span><small>No mature sample</small></td>';
+      const measured = Number(row.measured || 0), eligible = Number(row.eligible || 0);
+      const median = row.median_retention == null ? "—" : Number(row.median_retention).toFixed(1) + "%";
+      const detail = measured ? measured + " / " + eligible + " measured" : "0 / " + eligible + " measured";
+      const retained = measured ? Number(row.retained_or_grown || 0) + " retained / grew" : "Awaiting observations";
+      return '<td><strong class="dex-median">'+median+'</strong><small>'+detail+'</small><small>'+retained+'</small></td>';
+    }).join("");
+    return '<tr><td class="dex-name">'+escapeHtml(dex)+'</td>'+cells+'</tr>';
+  }).join("");
+}
+
 function renderSurvival(data) {
   const s = data.summary || {};
   const cards = [
@@ -172,6 +199,7 @@ function renderSurvival(data) {
   $("survival-method").textContent = data.methodology || "Retention is calculated from observed liquidity snapshots.";
   const cohorts = data.cohorts || [];
   renderRetentionChart(cohorts);
+  renderDexComparison(data.dexComparisons || []);
   $("cohort-grid").innerHTML = cohorts.map(c => {
     const median = c.median_retention == null ? "—" : Number(c.median_retention).toFixed(1) + "%";
     const measured = Number(c.measured || 0), eligible = Number(c.eligible || 0);
