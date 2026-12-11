@@ -41,3 +41,13 @@
 .sector-logo,.sector-logo-fallback{width:29px;height:29px;flex:0 0 29px;object-fit:contain;border-radius:50%;padding:5px;background:#1a2531;border:1px solid #2a3746}
 .sector-logo-fallback{display:grid;place-items:center;color:var(--green);font-size:16px}
 .narrative-card .narrative-change{margin:8px 0 15px}
+
+.dex-comparison-panel{margin-top:12px}
+.dex-comparison-wrap{margin-top:15px}
+.dex-comparison-table{min-width:690px}
+.dex-comparison-table td{vertical-align:top}
+.dex-comparison-table td small{display:block;margin-top:5px;color:#8290a0;font:8px var(--mono)}
+.dex-comparison-table .dex-median{display:block;color:var(--green);font:15px var(--mono)}
+.dex-comparison-table .dex-name{font-family:var(--sans);font-weight:700;color:#edf3fa}
+.dex-comparison-table .dex-no-data{display:block;color:#8795a5;font:13px var(--mono)}
+.dex-comparison-note{margin:12px 2px 0;color:#8290a0;font-size:10px;line-height:1.7}
