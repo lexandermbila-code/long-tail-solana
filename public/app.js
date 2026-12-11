@@ -22,6 +22,22 @@ function drawSparkline(points, positive) {
   const coords = points.map((p,i) => `${(i/(points.length-1))*86},${23-((p-min)/range)*21}`).join(" ");
   return `<svg class="spark" viewBox="0 0 86 25" aria-label="7 day price trend"><polyline points="${coords}" fill="none" stroke="${positive ? "#a5f36b" : "#ff777e"}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
+async function loadNetwork() {
+  try {
+    const data = await api("/api/solana/network");
+    const cards = [
+      ["CURRENT SLOT", compact(data.slot), "Confirmed slot"],
+      ["BLOCK HEIGHT", compact(data.blockHeight), "Confirmed block height"],
+      ["EPOCH PROGRESS", data.epochProgress == null ? "—" : data.epochProgress.toFixed(1) + "%", "Epoch " + data.epoch],
+      ["RECENT AVG. TPS", data.averageTps == null ? "—" : compact(data.averageTps), "Average across " + data.sampleCount + " recent samples"]
+    ];
+    $("network-stats").innerHTML = cards.map(([label,value,foot]) => `<article class="metric-card"><div class="metric-top">${label}</div><div class="metric-value">${value}</div><div class="metric-foot">${foot}</div></article>`).join("");
+    $("network-updated").textContent = "RPC UPDATED " + new Date(data.updatedAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+    $("network-method").textContent = "Live read-only data from Solana mainnet-beta JSON-RPC. Average TPS is calculated from the latest " + data.sampleCount + " performance samples (" + Number(data.recentTransactions).toLocaleString() + " transactions observed); it is not a theoretical network capacity figure.";
+  } catch (error) {
+    $("network-method").textContent = error.message + " The dashboard will retry on the next refresh.";
+  }
+}
 function renderNarratives(categories) {
   const usable = categories.filter(c => Number.isFinite(Number(c.market_cap_change_24h)) && c.market_cap_change_24h !== null);
   if (!usable.length) {
@@ -130,7 +146,7 @@ async function loadPools(path = "/api/solana/trending-pools") {
     $("pool-grid").innerHTML = `<div class="empty-card">${error.message}<br><br>Check your API plan access and try again.</div>`;
   }
 }
-$("refresh-btn").addEventListener("click", async () => { await Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival()]); toast("Market data refreshed"); });
+$("refresh-btn").addEventListener("click", async () => { await Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork()]); toast("Market data refreshed"); });
 $("pool-search").addEventListener("submit", async (event) => {
   event.preventDefault();
   const query = $("pool-query").value.trim();
@@ -144,4 +160,4 @@ document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", (
   else $("pool-query").focus();
 }));
 $("collect-pools-btn").addEventListener("click", collectNewPools);
-Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival()]);
+Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork()]);
