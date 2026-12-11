@@ -22,6 +22,34 @@ function drawSparkline(points, positive) {
   const coords = points.map((p,i) => `${(i/(points.length-1))*86},${23-((p-min)/range)*21}`).join(" ");
   return `<svg class="spark" viewBox="0 0 86 25" aria-label="7 day price trend"><polyline points="${coords}" fill="none" stroke="${positive ? "#a5f36b" : "#ff777e"}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
+function renderNarratives(categories) {
+  const usable = categories.filter(c => Number.isFinite(Number(c.market_cap_change_24h)) && c.market_cap_change_24h !== null);
+  if (!usable.length) {
+    $("narrative-grid").innerHTML = '<div class="empty-card">Sector data is not available from the API right now.</div>';
+    $("narrative-note").textContent = "No sector comparison is available for this refresh.";
+    return;
+  }
+  const leaders = usable.slice(0, 6);
+  const top = leaders[0];
+  const bottom = [...usable].sort((a,b) => Number(a.market_cap_change_24h) - Number(b.market_cap_change_24h))[0];
+  const direction = Number(top.market_cap_change_24h) >= 0 ? "leading the sector table" : "falling least among the tracked sectors";
+  $("narrative-note").innerHTML = `<span class="note-kicker">RADAR READ · 24H MARKET-CAP CHANGE</span><strong>${top.name}</strong> is ${direction} at <b class="${Number(top.market_cap_change_24h) >= 0 ? "positive" : "negative"}">${pct(top.market_cap_change_24h)}</b>. The weakest tracked category is <strong>${bottom.name}</strong> at <b class="${Number(bottom.market_cap_change_24h) >= 0 ? "positive" : "negative"}">${pct(bottom.market_cap_change_24h)}</b>. This is a snapshot of sector market-cap movement, not proof of capital rotation or a causal explanation.`;
+  $("narrative-grid").innerHTML = leaders.map((c,i) => {
+    const change = Number(c.market_cap_change_24h);
+    const cap = c.market_cap == null ? "—" : "$" + compact(Number(c.market_cap));
+    const volume = c.volume_24h == null ? "—" : "$" + compact(Number(c.volume_24h));
+    return `<article class="narrative-card"><div class="narrative-rank">0${i+1} <span>SECTOR</span></div><h3>${c.name}</h3><div class="narrative-change ${change >= 0 ? "positive" : "negative"}">${pct(change)}</div><div class="narrative-meta"><span>MARKET CAP <b>${cap}</b></span><span>24H VOLUME <b>${volume}</b></span></div></article>`;
+  }).join("");
+}
+async function loadNarratives() {
+  try {
+    const data = await api("/api/narratives");
+    renderNarratives(data.categories || []);
+  } catch (error) {
+    $("narrative-grid").innerHTML = `<div class="empty-card">${error.message}</div>`;
+    $("narrative-note").textContent = "Sector analysis is temporarily unavailable.";
+  }
+}
 async function loadOverview() {
   try {
     const data = await api("/api/overview");
@@ -66,7 +94,7 @@ async function loadPools(path = "/api/solana/trending-pools") {
     $("pool-grid").innerHTML = `<div class="empty-card">${error.message}<br><br>Check your API plan access and try again.</div>`;
   }
 }
-$("refresh-btn").addEventListener("click", async () => { await Promise.all([loadOverview(), loadPools()]); toast("Market data refreshed"); });
+$("refresh-btn").addEventListener("click", async () => { await Promise.all([loadOverview(), loadPools(), loadNarratives()]); toast("Market data refreshed"); });
 $("pool-search").addEventListener("submit", async (event) => {
   event.preventDefault();
   const query = $("pool-query").value.trim();
