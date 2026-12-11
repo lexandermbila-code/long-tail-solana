@@ -319,6 +319,80 @@ app.get("/api/solana/survival", async (_req,res) => {
   }
 });
 
+
+app.get("/api/solana/survival.csv", async (_req,res) => {
+  if (!db) return res.status(503).json({error:"Survival tracking database is not connected yet."});
+  try {
+    const result = await db.query(`
+      SELECT r.pool_address,r.pool_name,r.dex_id,r.base_token_symbol,
+        r.pool_created_at,r.first_seen_at,r.last_seen_at,
+        r.initial_liquidity_usd,r.last_liquidity_usd,
+        s24.reserve_in_usd AS liquidity_24h,s24.observed_at AS observed_24h,
+        s48.reserve_in_usd AS liquidity_48h,s48.observed_at AS observed_48h,
+        s7.reserve_in_usd AS liquidity_7d,s7.observed_at AS observed_7d,
+        s30.reserve_in_usd AS liquidity_30d,s30.observed_at AS observed_30d,
+        (SELECT COUNT(*)::int FROM solana_pool_snapshots sx WHERE sx.pool_address=r.pool_address) AS snapshots
+      FROM solana_pool_registry r
+      LEFT JOIN LATERAL (
+        SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
+        WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '24 hours'
+        ORDER BY observed_at ASC LIMIT 1
+      ) s24 ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
+        WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '48 hours'
+        ORDER BY observed_at ASC LIMIT 1
+      ) s48 ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
+        WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '7 days'
+        ORDER BY observed_at ASC LIMIT 1
+      ) s7 ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
+        WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '30 days'
+        ORDER BY observed_at ASC LIMIT 1
+      ) s30 ON TRUE
+      ORDER BY r.first_seen_at DESC
+    `);
+    const columns = [
+      "pool_address","pool_name","dex_id","base_token_symbol","pool_created_at","first_seen_at","last_seen_at",
+      "baseline_liquidity_usd","current_liquidity_usd","snapshots_count",
+      "liquidity_24h_usd","observed_24h_at","retention_24h_pct",
+      "liquidity_48h_usd","observed_48h_at","retention_48h_pct",
+      "liquidity_7d_usd","observed_7d_at","retention_7d_pct",
+      "liquidity_30d_usd","observed_30d_at","retention_30d_pct"
+    ];
+    const csvCell = value => {
+      if (value === null || value === undefined) return "";
+      const text = value instanceof Date ? value.toISOString() : String(value);
+      return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g,'""') + '"' : text;
+    };
+    const retention = (liquidity, baseline) =>
+      liquidity != null && baseline != null && Number(baseline) > 0
+        ? Number((Number(liquidity) / Number(baseline) * 100).toFixed(1)) : null;
+    const lines = [columns.join(",")];
+    for (const p of result.rows) {
+      const baseline = p.initial_liquidity_usd;
+      const values = [
+        p.pool_address,p.pool_name,p.dex_id,p.base_token_symbol,p.pool_created_at,p.first_seen_at,p.last_seen_at,
+        baseline,p.last_liquidity_usd,p.snapshots,
+        p.liquidity_24h,p.observed_24h,retention(p.liquidity_24h,baseline),
+        p.liquidity_48h,p.observed_48h,retention(p.liquidity_48h,baseline),
+        p.liquidity_7d,p.observed_7d,retention(p.liquidity_7d,baseline),
+        p.liquidity_30d,p.observed_30d,retention(p.liquidity_30d,baseline)
+      ];
+      lines.push(values.map(csvCell).join(","));
+    }
+    res.setHeader("Content-Type","text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition",'attachment; filename="solana-longtail-liquidity-research.csv"');
+    res.send("\uFEFF" + lines.join("\r\n"));
+  } catch(error) {
+    console.error("Survival CSV export failed:",error.message);
+    res.status(500).json({error:"Could not export the pool research dataset."});
+  }
+});
+
 async function collectNewPools() {
   const data = await cg("/onchain/networks/solana/new_pools",{page:1});
   const pools = data.data || [];
