@@ -92,6 +92,30 @@ async function loadOverview() {
   }
 }
 
+function renderRetentionChart(cohorts) {
+  const target = $("retention-chart");
+  const rows = ["24H","48H","7D","30D"].map(label => cohorts.find(c => c.label === label) || {label,median_retention:null,measured:0});
+  const values = rows.map(r => r.median_retention == null ? null : Number(r.median_retention));
+  if (!values.some(v => v !== null)) {
+    target.innerHTML = '<div class="chart-empty">No matured cohorts yet. The chart will populate as pools reach each observation milestone.</div>';
+    return;
+  }
+  const width=760,height=260,left=54,right=24,top=18,bottom=42,plotW=width-left-right,plotH=height-top-bottom;
+  const finite=values.filter(v=>v!==null), max=Math.max(150,Math.ceil(Math.max(...finite,100)/25)*25);
+  const y=value=>top+plotH-(value/max)*plotH, x=index=>left+(index/3)*plotW;
+  const ticks=[0,Math.round(max/2),max];
+  const grid=ticks.map(t=>'<line x1="'+left+'" y1="'+y(t)+'" x2="'+(width-right)+'" y2="'+y(t)+'" class="chart-gridline"/><text x="'+(left-10)+'" y="'+(y(t)+4)+'" text-anchor="end" class="chart-axis-label">'+t+'%</text>').join("");
+  const baseline=100<=max?'<line x1="'+left+'" y1="'+y(100)+'" x2="'+(width-right)+'" y2="'+y(100)+'" class="chart-baseline"/><text x="'+(width-right)+'" y="'+(y(100)-7)+'" text-anchor="end" class="chart-baseline-label">BASELINE 100%</text>':"";
+  const points=values.map((v,i)=>v===null?null:[x(i),y(v)]).filter(Boolean);
+  const line=points.length>1?'<polyline points="'+points.map(p=>p.join(",")).join(" ")+'" class="chart-line"/>':"";
+  const marks=rows.map((r,i)=>{
+    const v=values[i],xx=x(i);
+    const mark=v===null?'<circle cx="'+xx+'" cy="'+(top+plotH)+'" r="5" class="chart-missing"/><text x="'+xx+'" y="'+(top+plotH-13)+'" text-anchor="middle" class="chart-missing-label">PENDING</text>':'<circle cx="'+xx+'" cy="'+y(v)+'" r="5.5" class="chart-point"/><text x="'+xx+'" y="'+(y(v)-13)+'" text-anchor="middle" class="chart-value-label">'+v.toFixed(1)+'%</text>';
+    return mark+'<text x="'+xx+'" y="'+(height-13)+'" text-anchor="middle" class="chart-axis-label">'+r.label+'</text>';
+  }).join("");
+  target.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" class="retention-svg" role="img" aria-label="Median liquidity retention across 24 hours, 48 hours, 7 days and 30 days">'+grid+baseline+line+marks+'</svg>';
+}
+
 function renderSurvival(data) {
   const s = data.summary || {};
   const cards = [
@@ -103,6 +127,7 @@ function renderSurvival(data) {
   $("survival-stats").innerHTML = cards.map(([label,value,foot]) => `<article class="metric-card"><div class="metric-top">${label}</div><div class="metric-value">${Number(value).toLocaleString()}</div><div class="metric-foot">${foot}</div></article>`).join("");
   $("survival-method").textContent = data.methodology || "Retention is calculated from observed liquidity snapshots.";
   const cohorts = data.cohorts || [];
+  renderRetentionChart(cohorts);
   $("cohort-grid").innerHTML = cohorts.map(c => {
     const median = c.median_retention == null ? "—" : Number(c.median_retention).toFixed(1) + "%";
     const measured = Number(c.measured || 0), eligible = Number(c.eligible || 0);
