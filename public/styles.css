@@ -30,3 +30,14 @@
 .pool-token-logo-fallback{display:grid;place-items:center;color:#a5f36b;font-size:17px}
 .pool-chain{display:inline-flex;align-items:center;gap:5px}
 .pool-chain img{width:13px;height:13px;object-fit:contain}
+
+/* Market and narrative brand marks */
+.market-asset{gap:10px}
+.coin-logo-wrap{width:25px;height:25px;flex:0 0 25px;position:relative;display:inline-grid;place-items:center}
+.coin-logo-wrap img{width:25px;height:25px;border-radius:50%;object-fit:cover;position:relative;z-index:1;background:#18222e}
+.coin-logo-fallback{display:none;position:absolute;inset:0;place-items:center;border-radius:50%;background:#263444;color:#d9e5ef;font:8px var(--mono)}
+.narrative-title-row{display:flex;align-items:center;gap:10px;margin:14px 0 7px;min-height:32px}
+.narrative-title-row h3{margin:0;font-size:13px;line-height:1.35}
+.sector-logo,.sector-logo-fallback{width:29px;height:29px;flex:0 0 29px;object-fit:contain;border-radius:50%;padding:5px;background:#1a2531;border:1px solid #2a3746}
+.sector-logo-fallback{display:grid;place-items:center;color:var(--green);font-size:16px}
+.narrative-card .narrative-change{margin:8px 0 15px}
