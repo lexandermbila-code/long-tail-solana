@@ -269,7 +269,7 @@ app.get("/api/solana/survival", async (_req,res) => {
       `),
       db.query(`
         SELECT r.pool_address,r.pool_name,r.dex_id,r.base_token_symbol,r.pool_created_at,
-          r.first_seen_at,r.initial_liquidity_usd,r.last_liquidity_usd,
+          r.first_seen_at,r.last_seen_at,r.initial_liquidity_usd,r.last_liquidity_usd,
           s24.reserve_in_usd AS liquidity_24h,s24.observed_at AS observed_24h,
           s48.reserve_in_usd AS liquidity_48h,s48.observed_at AS observed_48h,
           s7.reserve_in_usd AS liquidity_7d,s7.observed_at AS observed_7d,
@@ -296,7 +296,7 @@ app.get("/api/solana/survival", async (_req,res) => {
           WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '30 days'
           ORDER BY observed_at ASC LIMIT 1
         ) s30 ON TRUE
-        ORDER BY r.first_seen_at DESC LIMIT 100
+        ORDER BY r.first_seen_at DESC
       `)
     ]);
     const pools = rows.rows.map(p => {
