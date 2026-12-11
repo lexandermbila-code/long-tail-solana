@@ -116,6 +116,35 @@ function renderRetentionChart(cohorts) {
   target.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" class="retention-svg" role="img" aria-label="Median liquidity retention across 24 hours, 48 hours, 7 days and 30 days">'+grid+baseline+line+marks+'</svg>';
 }
 
+let researchPools = [];
+function renderResearchTable() {
+  const query = ($("research-query").value || "").trim().toLowerCase();
+  const dex = $("research-dex").value;
+  const minLiquidity = Number($("research-min-liquidity").value || 0);
+  const sort = $("research-sort").value;
+  let filtered = researchPools.filter(p => {
+    const haystack = [p.pool_name,p.base_token_name,p.base_token_symbol,p.pool_address,p.dex_id].filter(Boolean).join(" ").toLowerCase();
+    return (!query || haystack.includes(query)) && (!dex || (p.dex_id || "") === dex) && Number(p.last_liquidity_usd || 0) >= minLiquidity;
+  });
+  const n = v => v == null ? -Infinity : Number(v);
+  filtered.sort((a,b) => {
+    if (sort === "liquidity") return n(b.last_liquidity_usd)-n(a.last_liquidity_usd);
+    if (sort === "retention24") return n(b.retention_24h)-n(a.retention_24h);
+    if (sort === "retention7") return n(b.retention_7d)-n(a.retention_7d);
+    if (sort === "snapshots") return n(b.snapshots)-n(a.snapshots);
+    return new Date(b.last_seen_at || b.first_seen_at || 0)-new Date(a.last_seen_at || a.first_seen_at || 0);
+  });
+  $("research-result-count").textContent = "SHOWING " + filtered.length + " OF " + researchPools.length + " TRACKED POOLS";
+  $("survival-table").innerHTML = filtered.length ? filtered.map(p => {
+    const name = p.pool_name || p.base_token_symbol || short(p.pool_address,6);
+    const seen = p.first_seen_at ? new Date(p.first_seen_at).toLocaleDateString() : "—";
+    const lastSeen = p.last_seen_at ? new Date(p.last_seen_at).toLocaleString([], {dateStyle:"medium",timeStyle:"short"}) : "—";
+    const initial = p.initial_liquidity_usd == null ? "—" : "$" + compact(Number(p.initial_liquidity_usd));
+    const current = p.last_liquidity_usd == null ? "—" : "$" + compact(Number(p.last_liquidity_usd));
+    const retention = (v,period) => v == null ? '<span class="retention-pending">Awaiting '+period+' snapshot</span>' : '<span class="'+(v >= 100 ? "positive" : "negative")+'">'+Number(v).toFixed(1)+'%</span>';
+    return '<tr><td><div class="asset-cell">'+name+'</div><span class="asset-symbol">'+short(p.pool_address,7)+'</span></td><td>'+((p.dex_id || "—").replace(/</g,"&lt;"))+'</td><td>'+seen+'</td><td>'+initial+'</td><td>'+current+'</td><td>'+retention(p.retention_24h,"24H")+'</td><td>'+retention(p.retention_48h,"48H")+'</td><td>'+retention(p.retention_7d,"7D")+'</td><td>'+retention(p.retention_30d,"30D")+'</td><td>'+lastSeen+'</td><td>'+Number(p.snapshots || 0)+'</td></tr>';
+  }).join("") : '<tr><td colspan="11" class="table-loading">No pools match these filters. Try a broader search or reset the filters.</td></tr>';
+}
 function renderSurvival(data) {
   const s = data.summary || {};
   const cards = [
@@ -135,19 +164,17 @@ function renderSurvival(data) {
     const share = measured ? (above / measured * 100).toFixed(1) + "% retained/grown" : "No measured pools yet";
     return `<article class="metric-card"><div class="metric-top">${c.label} COHORT</div><div class="metric-value">${median}</div><div class="metric-foot">Median liquidity retained · ${measured}/${eligible} eligible measured</div><div class="cohort-detail"><span class="positive">${above} retained / grew</span><span class="negative">${below} below baseline</span></div><div class="cohort-share">${share}</div></article>`;
   }).join("");
-  const pools = data.pools || [];
-  $("survival-table").innerHTML = pools.length ? pools.map(p => {
-    const name = p.pool_name || p.base_token_symbol || short(p.pool_address,6);
-    const seen = p.first_seen_at ? new Date(p.first_seen_at).toLocaleDateString() : "—";
-    const initial = p.initial_liquidity_usd == null ? "—" : "$" + compact(Number(p.initial_liquidity_usd));
-    const current = p.last_liquidity_usd == null ? "—" : "$" + compact(Number(p.last_liquidity_usd));
-    const retention = (v, period) => v == null ? `<span class="retention-pending">Awaiting ${period} snapshot</span>` : `<span class="${v >= 100 ? "positive" : "negative"}">${v.toFixed(1)}%</span>`;
-    return `<tr><td><div class="asset-cell">${name}</div><span class="asset-symbol">${short(p.pool_address,7)}</span></td><td>${seen}</td><td>${initial}</td><td>${current}</td><td>${retention(p.retention_24h, "24H")}</td><td>${retention(p.retention_48h, "48H")}</td><td>${retention(p.retention_7d, "7D")}</td><td>${retention(p.retention_30d, "30D")}</td></tr>`;
-  }).join("") : '<tr><td colspan="8" class="table-loading">No pools recorded yet. Select “Collect new pools” to create the first baseline.</td></tr>';
+  researchPools = data.pools || [];
+  const dexSelect = $("research-dex");
+  const previousDex = dexSelect.value;
+  const dexValues = [...new Set(researchPools.map(p => p.dex_id).filter(Boolean))].sort();
+  dexSelect.innerHTML = '<option value="">All DEXs</option>' + dexValues.map(d => '<option value="'+d.replace(/"/g,"&quot;")+'">'+d+'</option>').join("");
+  if (dexValues.includes(previousDex)) dexSelect.value = previousDex;
+  renderResearchTable();
 }
 async function loadSurvival() {
   try { renderSurvival(await api("/api/solana/survival")); }
-  catch (error) { $("survival-table").innerHTML = `<tr><td colspan="6" class="table-loading">${error.message}</td></tr>`; }
+  catch (error) { $("survival-table").innerHTML = `<tr><td colspan="11" class="table-loading">${error.message}</td></tr>`; }
 }
 async function collectNewPools() {
   const button = $("collect-pools-btn");
@@ -193,4 +220,6 @@ document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", (
   else $("pool-query").focus();
 }));
 $("collect-pools-btn").addEventListener("click", collectNewPools);
+["research-query","research-dex","research-min-liquidity","research-sort"].forEach(id => $(id).addEventListener(id === "research-query" ? "input" : "change", renderResearchTable));
+$("research-reset").addEventListener("click", () => { $("research-query").value=""; $("research-dex").value=""; $("research-min-liquidity").value="0"; $("research-sort").value="newest"; renderResearchTable(); });
 Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork()]);
