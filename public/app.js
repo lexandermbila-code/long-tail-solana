@@ -109,8 +109,8 @@ function renderSurvival(data) {
     const initial = p.initial_liquidity_usd == null ? "—" : "$" + compact(Number(p.initial_liquidity_usd));
     const current = p.last_liquidity_usd == null ? "—" : "$" + compact(Number(p.last_liquidity_usd));
     const retention = (v, period) => v == null ? `<span class="retention-pending">Awaiting ${period} snapshot</span>` : `<span class="${v >= 100 ? "positive" : "negative"}">${v.toFixed(1)}%</span>`;
-    return `<tr><td><div class="asset-cell">${name}</div><span class="asset-symbol">${short(p.pool_address,7)}</span></td><td>${seen}</td><td>${initial}</td><td>${current}</td><td>${retention(p.retention_7d, "7D")}</td><td>${retention(p.retention_30d, "30D")}</td></tr>`;
-  }).join("") : '<tr><td colspan="6" class="table-loading">No pools recorded yet. Select “Collect new pools” to create the first baseline.</td></tr>';
+    return `<tr><td><div class="asset-cell">${name}</div><span class="asset-symbol">${short(p.pool_address,7)}</span></td><td>${seen}</td><td>${initial}</td><td>${current}</td><td>${retention(p.retention_24h, "24H")}</td><td>${retention(p.retention_48h, "48H")}</td><td>${retention(p.retention_7d, "7D")}</td><td>${retention(p.retention_30d, "30D")}</td></tr>`;
+  }).join("") : '<tr><td colspan="8" class="table-loading">No pools recorded yet. Select “Collect new pools” to create the first baseline.</td></tr>';
 }
 async function loadSurvival() {
   try { renderSurvival(await api("/api/solana/survival")); }
