@@ -102,6 +102,14 @@ function renderSurvival(data) {
   ];
   $("survival-stats").innerHTML = cards.map(([label,value,foot]) => `<article class="metric-card"><div class="metric-top">${label}</div><div class="metric-value">${Number(value).toLocaleString()}</div><div class="metric-foot">${foot}</div></article>`).join("");
   $("survival-method").textContent = data.methodology || "Retention is calculated from observed liquidity snapshots.";
+  const cohorts = data.cohorts || [];
+  $("cohort-grid").innerHTML = cohorts.map(c => {
+    const median = c.median_retention == null ? "—" : Number(c.median_retention).toFixed(1) + "%";
+    const measured = Number(c.measured || 0), eligible = Number(c.eligible || 0);
+    const above = Number(c.retained_or_grown || 0), below = Number(c.below_baseline || 0);
+    const share = measured ? (above / measured * 100).toFixed(1) + "% retained/grown" : "No measured pools yet";
+    return `<article class="metric-card"><div class="metric-top">${c.label} COHORT</div><div class="metric-value">${median}</div><div class="metric-foot">Median liquidity retained · ${measured}/${eligible} eligible measured</div><div class="cohort-detail"><span class="positive">${above} retained / grew</span><span class="negative">${below} below baseline</span></div><div class="cohort-share">${share}</div></article>`;
+  }).join("");
   const pools = data.pools || [];
   $("survival-table").innerHTML = pools.length ? pools.map(p => {
     const name = p.pool_name || p.base_token_symbol || short(p.pool_address,6);
