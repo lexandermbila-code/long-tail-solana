@@ -73,10 +73,30 @@ async function initDatabase() {
     ALTER TABLE solana_pool_registry ADD COLUMN IF NOT EXISTS last_refresh_attempt_at TIMESTAMPTZ;
     ALTER TABLE solana_pool_registry ADD COLUMN IF NOT EXISTS refresh_failures INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE solana_pool_registry ADD COLUMN IF NOT EXISTS last_refresh_error TEXT;
+    ALTER TABLE solana_pool_registry ADD COLUMN IF NOT EXISTS baseline_observed_at TIMESTAMPTZ;
     CREATE INDEX IF NOT EXISTS solana_pool_snapshots_pool_time_idx
       ON solana_pool_snapshots(pool_address, observed_at);
     CREATE INDEX IF NOT EXISTS solana_pool_registry_first_seen_idx
       ON solana_pool_registry(first_seen_at);
+    UPDATE solana_pool_registry r
+    SET initial_liquidity_usd=s.reserve_in_usd,
+        initial_volume_24h_usd=COALESCE(r.initial_volume_24h_usd,s.volume_24h_usd),
+        baseline_observed_at=s.observed_at
+    FROM (
+      SELECT DISTINCT ON (pool_address) pool_address,reserve_in_usd,volume_24h_usd,observed_at
+      FROM solana_pool_snapshots
+      WHERE reserve_in_usd > 0
+      ORDER BY pool_address,observed_at ASC
+    ) s
+    WHERE r.pool_address=s.pool_address
+      AND (r.initial_liquidity_usd IS NULL OR r.initial_liquidity_usd <= 0);
+    UPDATE solana_pool_registry r
+    SET baseline_observed_at=COALESCE(
+      (SELECT MIN(s.observed_at) FROM solana_pool_snapshots s
+       WHERE s.pool_address=r.pool_address AND s.reserve_in_usd > 0),
+      r.first_seen_at
+    )
+    WHERE r.initial_liquidity_usd > 0 AND r.baseline_observed_at IS NULL;
   `);
 }
 
@@ -104,8 +124,8 @@ async function recordPoolSnapshots(pools, included = []) {
     const token = includedMap.get(f.baseId) || {};
     await db.query(`
       INSERT INTO solana_pool_registry
-        (pool_address,pool_name,dex_id,base_token_address,base_token_name,base_token_symbol,base_token_image_url,dex_image_url,pool_created_at,initial_liquidity_usd,initial_volume_24h_usd,last_seen_at,last_liquidity_usd,last_volume_24h_usd)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW(),$10,$11)
+        (pool_address,pool_name,dex_id,base_token_address,base_token_name,base_token_symbol,base_token_image_url,dex_image_url,pool_created_at,initial_liquidity_usd,baseline_observed_at,initial_volume_24h_usd,last_seen_at,last_liquidity_usd,last_volume_24h_usd)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,CASE WHEN $10::numeric > 0 THEN NOW() ELSE NULL END,$11,NOW(),$10,$11)
       ON CONFLICT (pool_address) DO UPDATE SET
         pool_name=EXCLUDED.pool_name,
         dex_id=COALESCE(EXCLUDED.dex_id,solana_pool_registry.dex_id),
@@ -115,6 +135,9 @@ async function recordPoolSnapshots(pools, included = []) {
         base_token_image_url=COALESCE(EXCLUDED.base_token_image_url,solana_pool_registry.base_token_image_url),
         dex_image_url=COALESCE(EXCLUDED.dex_image_url,solana_pool_registry.dex_image_url),
         pool_created_at=COALESCE(EXCLUDED.pool_created_at,solana_pool_registry.pool_created_at),
+        initial_liquidity_usd=CASE WHEN solana_pool_registry.initial_liquidity_usd IS NULL OR solana_pool_registry.initial_liquidity_usd <= 0 THEN EXCLUDED.initial_liquidity_usd ELSE solana_pool_registry.initial_liquidity_usd END,
+        baseline_observed_at=CASE WHEN (solana_pool_registry.initial_liquidity_usd IS NULL OR solana_pool_registry.initial_liquidity_usd <= 0) AND EXCLUDED.initial_liquidity_usd > 0 THEN NOW() ELSE solana_pool_registry.baseline_observed_at END,
+        initial_volume_24h_usd=COALESCE(solana_pool_registry.initial_volume_24h_usd,EXCLUDED.initial_volume_24h_usd),
         last_seen_at=NOW(),
         last_liquidity_usd=EXCLUDED.last_liquidity_usd,
         last_volume_24h_usd=EXCLUDED.last_volume_24h_usd
@@ -248,7 +271,7 @@ app.get("/api/solana/survival", async (_req,res) => {
           UNION ALL SELECT '7D', INTERVAL '7 days'
           UNION ALL SELECT '30D', INTERVAL '30 days'
         ), cohort AS (
-          SELECT m.label,m.age,r.first_seen_at,r.initial_liquidity_usd,s.reserve_in_usd
+          SELECT m.label,m.age,r.first_seen_at,r.baseline_observed_at,r.initial_liquidity_usd,s.reserve_in_usd
           FROM milestones m
           CROSS JOIN solana_pool_registry r
           LEFT JOIN LATERAL (
@@ -261,16 +284,16 @@ app.get("/api/solana/survival", async (_req,res) => {
           ) s ON TRUE
         )
         SELECT label,
-          COUNT(*) FILTER (WHERE first_seen_at + age <= NOW())::int AS eligible,
-          COUNT(*) FILTER (WHERE first_seen_at + age <= NOW()
+          COUNT(*) FILTER (WHERE COALESCE(baseline_observed_at,first_seen_at) + age <= NOW())::int AS eligible,
+          COUNT(*) FILTER (WHERE COALESCE(baseline_observed_at,first_seen_at) + age <= NOW()
             AND initial_liquidity_usd > 0 AND reserve_in_usd IS NOT NULL)::int AS measured,
-          COUNT(*) FILTER (WHERE first_seen_at + age <= NOW()
+          COUNT(*) FILTER (WHERE COALESCE(baseline_observed_at,first_seen_at) + age <= NOW()
             AND initial_liquidity_usd > 0 AND reserve_in_usd >= initial_liquidity_usd)::int AS retained_or_grown,
-          COUNT(*) FILTER (WHERE first_seen_at + age <= NOW()
+          COUNT(*) FILTER (WHERE COALESCE(baseline_observed_at,first_seen_at) + age <= NOW()
             AND initial_liquidity_usd > 0 AND reserve_in_usd < initial_liquidity_usd)::int AS below_baseline,
           percentile_cont(0.5) WITHIN GROUP (
             ORDER BY (reserve_in_usd / NULLIF(initial_liquidity_usd,0) * 100)::double precision
-          ) FILTER (WHERE first_seen_at + age <= NOW()
+          ) FILTER (WHERE COALESCE(baseline_observed_at,first_seen_at) + age <= NOW()
             AND initial_liquidity_usd > 0 AND reserve_in_usd IS NOT NULL) AS median_retention
         FROM cohort
         GROUP BY label,age
@@ -284,7 +307,7 @@ app.get("/api/solana/survival", async (_req,res) => {
           UNION ALL SELECT '30D', INTERVAL '30 days', 4
         ), cohort AS (
           SELECT COALESCE(r.dex_id,'Unknown DEX') AS dex_id,m.label,m.age,m.sort_order,
-            r.first_seen_at,r.initial_liquidity_usd,s.reserve_in_usd
+            r.first_seen_at,r.baseline_observed_at,r.initial_liquidity_usd,s.reserve_in_usd
           FROM milestones m
           CROSS JOIN solana_pool_registry r
           LEFT JOIN LATERAL (
@@ -297,14 +320,14 @@ app.get("/api/solana/survival", async (_req,res) => {
           ) s ON TRUE
         )
         SELECT dex_id,label,sort_order,
-          COUNT(*) FILTER (WHERE first_seen_at + age <= NOW())::int AS eligible,
-          COUNT(*) FILTER (WHERE first_seen_at + age <= NOW()
+          COUNT(*) FILTER (WHERE COALESCE(baseline_observed_at,first_seen_at) + age <= NOW())::int AS eligible,
+          COUNT(*) FILTER (WHERE COALESCE(baseline_observed_at,first_seen_at) + age <= NOW()
             AND initial_liquidity_usd > 0 AND reserve_in_usd IS NOT NULL)::int AS measured,
-          COUNT(*) FILTER (WHERE first_seen_at + age <= NOW()
+          COUNT(*) FILTER (WHERE COALESCE(baseline_observed_at,first_seen_at) + age <= NOW()
             AND initial_liquidity_usd > 0 AND reserve_in_usd >= initial_liquidity_usd)::int AS retained_or_grown,
           percentile_cont(0.5) WITHIN GROUP (
             ORDER BY (reserve_in_usd / NULLIF(initial_liquidity_usd,0) * 100)::double precision
-          ) FILTER (WHERE first_seen_at + age <= NOW()
+          ) FILTER (WHERE COALESCE(baseline_observed_at,first_seen_at) + age <= NOW()
             AND initial_liquidity_usd > 0 AND reserve_in_usd IS NOT NULL) AS median_retention
         FROM cohort
         GROUP BY dex_id,label,sort_order
@@ -312,7 +335,7 @@ app.get("/api/solana/survival", async (_req,res) => {
       `),
       db.query(`
         SELECT r.pool_address,r.pool_name,r.dex_id,r.base_token_symbol,r.base_token_image_url,r.dex_image_url,r.pool_created_at,
-          r.first_seen_at,r.last_seen_at,r.initial_liquidity_usd,r.last_liquidity_usd,
+          r.first_seen_at,r.baseline_observed_at,r.last_seen_at,r.initial_liquidity_usd,r.last_liquidity_usd,
           s24.reserve_in_usd AS liquidity_24h,s24.observed_at AS observed_24h,
           s48.reserve_in_usd AS liquidity_48h,s48.observed_at AS observed_48h,
           s7.reserve_in_usd AS liquidity_7d,s7.observed_at AS observed_7d,
@@ -321,22 +344,22 @@ app.get("/api/solana/survival", async (_req,res) => {
         FROM solana_pool_registry r
         LEFT JOIN LATERAL (
           SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
-          WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '24 hours'
+          WHERE pool_address=r.pool_address AND observed_at >= COALESCE(r.baseline_observed_at,r.first_seen_at) + INTERVAL '24 hours'
           ORDER BY observed_at ASC LIMIT 1
         ) s24 ON TRUE
         LEFT JOIN LATERAL (
           SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
-          WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '48 hours'
+          WHERE pool_address=r.pool_address AND observed_at >= COALESCE(r.baseline_observed_at,r.first_seen_at) + INTERVAL '48 hours'
           ORDER BY observed_at ASC LIMIT 1
         ) s48 ON TRUE
         LEFT JOIN LATERAL (
           SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
-          WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '7 days'
+          WHERE pool_address=r.pool_address AND observed_at >= COALESCE(r.baseline_observed_at,r.first_seen_at) + INTERVAL '7 days'
           ORDER BY observed_at ASC LIMIT 1
         ) s7 ON TRUE
         LEFT JOIN LATERAL (
           SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
-          WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '30 days'
+          WHERE pool_address=r.pool_address AND observed_at >= COALESCE(r.baseline_observed_at,r.first_seen_at) + INTERVAL '30 days'
           ORDER BY observed_at ASC LIMIT 1
         ) s30 ON TRUE
         ORDER BY r.first_seen_at DESC
@@ -355,7 +378,7 @@ app.get("/api/solana/survival", async (_req,res) => {
         retention_7d:initial > 0 && at7 != null ? Number((at7/initial*100).toFixed(1)) : null,
         retention_30d:initial > 0 && at30 != null ? Number((at30/initial*100).toFixed(1)) : null};
     });
-    res.json({summary:summary.rows[0],cohorts:cohorts.rows,dexComparisons:dexComparisons.rows,pools,methodology:"Retention compares each pool's first recorded liquidity baseline with the first saved snapshot at or after 24 hours, 48 hours, 7 days or 30 days. Snapshots are collected at most once every six hours while the service is running. Historical values before tracking began are not inferred; pending milestones mean the required observation has not yet been recorded.",updatedAt:new Date().toISOString()});
+    res.json({summary:summary.rows[0],cohorts:cohorts.rows,dexComparisons:dexComparisons.rows,pools,methodology:"Retention compares each pool's first valid positive-liquidity baseline with the first saved snapshot at or after 24 hours, 48 hours, 7 days or 30 days from that baseline observation. Pools without a valid baseline are excluded until one is recorded. Snapshots are collected at most once every six hours while the service is running. Historical values before tracking began are not inferred; pending milestones mean the required observation has not yet been recorded.",updatedAt:new Date().toISOString()});
   } catch(error) {
     console.error("Survival query failed:",error.message);
     res.status(500).json({error:"Could not read pool survival data."});
@@ -368,7 +391,7 @@ app.get("/api/solana/survival.csv", async (_req,res) => {
   try {
     const result = await db.query(`
       SELECT r.pool_address,r.pool_name,r.dex_id,r.base_token_symbol,
-        r.pool_created_at,r.first_seen_at,r.last_seen_at,
+        r.pool_created_at,r.first_seen_at,r.baseline_observed_at,r.last_seen_at,
         r.initial_liquidity_usd,r.last_liquidity_usd,
         s24.reserve_in_usd AS liquidity_24h,s24.observed_at AS observed_24h,
         s48.reserve_in_usd AS liquidity_48h,s48.observed_at AS observed_48h,
@@ -378,28 +401,28 @@ app.get("/api/solana/survival.csv", async (_req,res) => {
       FROM solana_pool_registry r
       LEFT JOIN LATERAL (
         SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
-        WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '24 hours'
+        WHERE pool_address=r.pool_address AND observed_at >= COALESCE(r.baseline_observed_at,r.first_seen_at) + INTERVAL '24 hours'
         ORDER BY observed_at ASC LIMIT 1
       ) s24 ON TRUE
       LEFT JOIN LATERAL (
         SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
-        WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '48 hours'
+        WHERE pool_address=r.pool_address AND observed_at >= COALESCE(r.baseline_observed_at,r.first_seen_at) + INTERVAL '48 hours'
         ORDER BY observed_at ASC LIMIT 1
       ) s48 ON TRUE
       LEFT JOIN LATERAL (
         SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
-        WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '7 days'
+        WHERE pool_address=r.pool_address AND observed_at >= COALESCE(r.baseline_observed_at,r.first_seen_at) + INTERVAL '7 days'
         ORDER BY observed_at ASC LIMIT 1
       ) s7 ON TRUE
       LEFT JOIN LATERAL (
         SELECT reserve_in_usd,observed_at FROM solana_pool_snapshots
-        WHERE pool_address=r.pool_address AND observed_at >= r.first_seen_at + INTERVAL '30 days'
+        WHERE pool_address=r.pool_address AND observed_at >= COALESCE(r.baseline_observed_at,r.first_seen_at) + INTERVAL '30 days'
         ORDER BY observed_at ASC LIMIT 1
       ) s30 ON TRUE
       ORDER BY r.first_seen_at DESC
     `);
     const columns = [
-      "pool_address","pool_name","dex_id","base_token_symbol","pool_created_at","first_seen_at","last_seen_at",
+      "pool_address","pool_name","dex_id","base_token_symbol","pool_created_at","first_seen_at","baseline_observed_at","last_seen_at",
       "baseline_liquidity_usd","last_observed_liquidity_usd","snapshots_count",
       "liquidity_24h_usd","observed_24h_at","retention_24h_pct",
       "liquidity_48h_usd","observed_48h_at","retention_48h_pct",
@@ -418,7 +441,7 @@ app.get("/api/solana/survival.csv", async (_req,res) => {
     for (const p of result.rows) {
       const baseline = p.initial_liquidity_usd;
       const values = [
-        p.pool_address,p.pool_name,p.dex_id,p.base_token_symbol,p.pool_created_at,p.first_seen_at,p.last_seen_at,
+        p.pool_address,p.pool_name,p.dex_id,p.base_token_symbol,p.pool_created_at,p.first_seen_at,p.baseline_observed_at,p.last_seen_at,
         baseline,p.last_liquidity_usd,p.snapshots,
         p.liquidity_24h,p.observed_24h,retention(p.liquidity_24h,baseline),
         p.liquidity_48h,p.observed_48h,retention(p.liquidity_48h,baseline),
