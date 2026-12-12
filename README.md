@@ -2,7 +2,7 @@
 
 A Solana market-discovery dashboard built for the **Long Tail: A Solana Hackathon**.
 
-It combines CoinGecko global market benchmarks with Solana on-chain DEX pool discovery.
+It combines CoinGecko global market benchmarks with Solana DEX pool discovery and liquidity observations, plus read-only Solana mainnet telemetry.
 
 ## Features
 
@@ -73,7 +73,7 @@ Create a Node web service connected to this repository:
 
 ## Data attribution
 
-Market and on-chain data provided by [CoinGecko](https://www.coingecko.com/en/api). On-chain pool discovery is powered by CoinGecko's GeckoTerminal data.
+Market and on-chain data provided by [CoinGecko](https://www.coingecko.com/en/api). Solana pool discovery and liquidity observations are supplied by CoinGecko's GeckoTerminal data; live network telemetry is queried separately from Solana mainnet-beta JSON-RPC.
 
 ## Liquidity-survival methodology
 
