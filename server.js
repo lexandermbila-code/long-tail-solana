@@ -44,7 +44,13 @@ async function cg(pathname, params = {}) {
 async function initDatabase() {
   if (!db) return;
   await db.query(`
-    CREATE TABLE IF NOT EXISTS shared_research_reports (\n      id TEXT PRIMARY KEY,\n      report JSONB NOT NULL,\n      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n      view_count INTEGER NOT NULL DEFAULT 0\n    );\n    CREATE TABLE IF NOT EXISTS solana_pool_registry (
+    CREATE TABLE IF NOT EXISTS shared_research_reports (
+      id TEXT PRIMARY KEY,
+      report JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      view_count INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS solana_pool_registry (
       pool_address TEXT PRIMARY KEY,
       pool_name TEXT,
       dex_id TEXT,
