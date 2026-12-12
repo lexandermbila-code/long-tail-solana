@@ -14,12 +14,15 @@ function applyTheme(theme) {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", dark ? "#101119" : "#F7F8FC");
 }
-document.addEventListener("DOMContentLoaded", () => {
+{
   const saved = document.documentElement.dataset.theme || "light";
   applyTheme(saved);
   const button = document.getElementById("theme-toggle");
-  if (button) button.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
-});
+  if (button) button.addEventListener("click", () => {
+    const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(nextTheme);
+  });
+}
 const $ = (id) => document.getElementById(id);
 const money = (value, digits = 2) => {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
@@ -333,56 +336,58 @@ $("research-reset").addEventListener("click", () => { $("research-query").value=
 Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork()]);
 
 
-/* First-visit guided product tour; visitors can skip or replay it any time. */
+
+/* Compact contextual Radar Guide: explains the section currently in view. */
 (() => {
-  const steps = [
-    {selector:"#overview",title:"Welcome to Longtail Radar",description:"Your starting point for exploring Solana's long-tail markets. The dashboard brings market context, pool discovery and liquidity research together."},
-    {selector:".metrics-grid",title:"Market snapshot",description:"These headline cards summarise the wider crypto market and SOL. Use them as context before exploring individual Solana pools."},
-    {selector:"#network .section-heading",title:"Solana network pulse",description:"Read live mainnet telemetry such as slot, block height, epoch progress and recent average TPS. This is public, read-only network data."},
-    {selector:"#narratives .section-heading",title:"Market narratives",description:"Review notable ecosystem themes and market context. Treat narratives as a starting point for research, not as trading signals."},
-    {selector:"#survival .section-heading",title:"Pool survival study",description:"This is the research core: see how tracked pools' liquidity changes after their first valid baseline, across 24-hour, 48-hour, 7-day and 30-day checkpoints. Results mature as observations accumulate."},
-    {selector:"#pools .section-heading",title:"Discover Solana pools",description:"Browse trending pools or search by token, symbol or pool address. Compare observed price, volume and liquidity, then open a pool on GeckoTerminal for more detail."},
-    {selector:"#markets .section-heading",title:"Market watch",description:"Follow larger crypto assets and their price, daily move, market cap and seven-day trend to understand the broader market around Solana."}
+  const sections = [
+    {id:"overview",label:"OVERVIEW",title:"Your Solana market dashboard",text:"This is your starting point. Use the headline cards to understand the wider market, then move into Solana-specific network and pool research.",tip:"Start with the market snapshot before comparing individual pools."},
+    {id:"network",label:"NETWORK PULSE",title:"How the Solana network is performing",text:"This section shows read-only Solana mainnet telemetry, including slot, block height, epoch progress and recent average TPS. It describes network activity, not token performance.",tip:"A higher TPS reading is network activity—not a guarantee of a token or pool's health."},
+    {id:"narratives",label:"MARKET NARRATIVES",title:"Themes and ecosystem context",text:"Use these themes to discover what is attracting attention across the ecosystem. They are context for further research, not verified trading signals.",tip:"Open the underlying pool and verify its liquidity and activity before drawing conclusions."},
+    {id:"survival",label:"POOL SURVIVAL",title:"Understand liquidity retention",text:"The survival study follows tracked pools from their first valid liquidity baseline and checks how much liquidity remains at later intervals. A pool needs enough elapsed time and observations before its retention result is meaningful.",tip:"Check the sample count and observation dates. A small or immature sample can be misleading."},
+    {id:"pools",label:"POOL DISCOVERY",title:"Find and inspect Solana pools",text:"Browse trending pools or search by token, symbol or pool address. Compare observed price, 24-hour volume and liquidity, then open the pool on GeckoTerminal for more detail.",tip:"A pool's displayed liquidity is an observation, not a promise that the same amount can be traded."},
+    {id:"markets",label:"MARKET WATCH",title:"Compare the wider crypto market",text:"This table provides broader market context with price, 24-hour movement, market capitalisation and seven-day trend for major assets.",tip:"Use this as context around Solana—not as a substitute for pool-level research."}
   ];
-  const root=document.getElementById("product-tour");
-  if(!root)return;
-  const title=document.getElementById("tour-title"),desc=document.getElementById("tour-description");
-  const count=document.getElementById("tour-step-count"),fill=document.getElementById("tour-progress-fill");
-  const back=document.getElementById("tour-back"),next=document.getElementById("tour-next");
-  let current=0,activeTarget=null,started=false;
-  const clearTarget=()=>{if(activeTarget){activeTarget.classList.remove("tour-highlight");activeTarget=null;}};
-  const close=()=>{
-    root.hidden=true;clearTarget();started=false;
-    try{localStorage.setItem("longtail-tour-seen","1");}catch(e){}
-    document.body.style.overflow="";
+  const panel=document.getElementById("radar-guide-panel");
+  const toggle=document.getElementById("radar-guide-toggle");
+  if(!panel||!toggle)return;
+  const title=document.getElementById("radar-guide-title");
+  const textNode=document.getElementById("radar-guide-text");
+  const context=document.getElementById("radar-guide-context");
+  const tip=document.getElementById("radar-guide-tip");
+  const count=document.getElementById("radar-guide-count");
+  const prev=document.getElementById("radar-guide-prev");
+  const next=document.getElementById("radar-guide-next");
+  let active=0;
+  const render=(index)=>{
+    active=Math.max(0,Math.min(index,sections.length-1));
+    const s=sections[active];
+    context.textContent=s.label;title.textContent=s.title;textNode.textContent=s.text;
+    tip.textContent=s.tip;count.textContent=(active+1)+" / "+sections.length;
+    prev.disabled=active===0;next.disabled=active===sections.length-1;
+    next.textContent=active===sections.length-1?"Last section":"Next section →";
   };
-  const show=(index)=>{
-    current=Math.max(0,Math.min(index,steps.length-1));
-    clearTarget();
-    const step=steps[current],target=document.querySelector(step.selector);
-    title.textContent=step.title;desc.textContent=step.description;
-    count.textContent="STEP "+(current+1)+" OF "+steps.length;
-    fill.style.width=((current+1)/steps.length*100)+"%";
-    back.disabled=current===0;
-    next.innerHTML=current===steps.length-1?"Finish <span>✓</span>":'Next <span>→</span>';
-    if(target){
-      activeTarget=target;target.scrollIntoView({behavior:"smooth",block:"center"});
-      target.classList.add("tour-highlight");
-    }
+  const setOpen=(open)=>{
+    panel.hidden=!open;toggle.setAttribute("aria-expanded",String(open));
+    toggle.classList.toggle("is-open",open);
+    toggle.querySelector(".radar-guide-toggle-label").textContent=open?"Close guide":"Ask the guide";
   };
-  const start=()=>{started=true;root.hidden=false;document.body.style.overflow="hidden";show(0);};
-  document.getElementById("start-tour")?.addEventListener("click",start);
-  document.getElementById("tour-close")?.addEventListener("click",close);
-  document.getElementById("tour-skip")?.addEventListener("click",close);
-  root.querySelector(".tour-backdrop")?.addEventListener("click",close);
-  back.addEventListener("click",()=>{if(current>0)show(current-1);});
-  next.addEventListener("click",()=>{if(current===steps.length-1)close();else show(current+1);});
-  document.addEventListener("keydown",event=>{
-    if(root.hidden)return;
-    if(event.key==="Escape"){close();return;}
-    if(event.key==="ArrowRight"&&current<steps.length-1)show(current+1);
-    if(event.key==="ArrowLeft"&&current>0)show(current-1);
-  });
-  let seen=false;try{seen=localStorage.getItem("longtail-tour-seen")==="1";}catch(e){}
-  if(!seen)setTimeout(start,900);
+  toggle.addEventListener("click",()=>setOpen(panel.hidden));
+  document.getElementById("radar-guide-close")?.addEventListener("click",()=>setOpen(false));
+  prev.addEventListener("click",()=>render(active-1));
+  next.addEventListener("click",()=>render(active+1));
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden)setOpen(false);});
+  const detectSection=()=>{
+    let best=0,bestDistance=Infinity;
+    sections.forEach((s,i)=>{
+      const el=document.getElementById(s.id);if(!el)return;
+      const rect=el.getBoundingClientRect();
+      const distance=rect.top<=window.innerHeight*.55&&rect.bottom>100?Math.abs(rect.top-130):Infinity;
+      if(distance<bestDistance){bestDistance=distance;best=i;}
+    });
+    if(bestDistance!==Infinity&&best!==active)render(best);
+  };
+  window.addEventListener("scroll",detectSection,{passive:true});
+  render(0);
+  try{if(localStorage.getItem("longtail-guide-open")==="1")setOpen(true);}catch(e){}
+  toggle.addEventListener("click",()=>{try{localStorage.setItem("longtail-guide-open",panel.hidden?"0":"1");}catch(e){}});
 })();
