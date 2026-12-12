@@ -605,6 +605,10 @@ app.post("/api/solana/collector/run", async (req,res) => {
   if (!db) return res.status(503).json({error:"Collection database is not connected."});
   try {
     const result = await collectNewPools();
+    if (result.skipped) {
+      return res.status(409).json({error:"Collector is already running; retry shortly."});
+    }
+    res.setHeader("Cache-Control","no-store");
     res.json({
       skipped:Boolean(result.skipped),
       reason:result.reason || null,
