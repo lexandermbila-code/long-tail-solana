@@ -1,0 +1,36 @@
+name: Solana pool collector
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: solana-pool-collector
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger authenticated collector
+        env:
+          COLLECTOR_URL: ${{ secrets.COLLECTOR_URL }}
+          COLLECTOR_TOKEN: ${{ secrets.COLLECTOR_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${COLLECTOR_URL}" ] || [ -z "${COLLECTOR_TOKEN}" ]; then
+            echo "Missing COLLECTOR_URL or COLLECTOR_TOKEN repository secrets."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --retry 4 --retry-all-errors --retry-delay 15 \
+            --max-time 180 \
+            -X POST "${COLLECTOR_URL%/}/api/solana/collector/run" \
+            -H "Authorization: Bearer ${COLLECTOR_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data '{}'
