@@ -103,6 +103,17 @@
           </div>
           <div id="collector-detail" class="collector-detail">Checking the latest collection status…</div>
         </div>
+        <div class="confidence-panel" id="data-confidence" aria-live="polite">
+          <div class="confidence-heading"><div><div class="metric-top">DATA QUALITY & COVERAGE</div><h3>How much should you trust the sample?</h3><p>Freshness, repeated observations and cohort maturity for the tracked dataset.</p></div><span id="confidence-updated" class="confidence-updated">CHECKING</span></div>
+          <div id="confidence-metrics" class="confidence-metrics">
+            <article><span>FRESH WITHIN 12H</span><strong>—</strong><small>Latest saved snapshot</small></article>
+            <article><span>REPEAT OBSERVATIONS</span><strong>—</strong><small>At least two snapshots</small></article>
+            <article><span>VALID BASELINES</span><strong>—</strong><small>Positive starting liquidity</small></article>
+            <article><span>STALE / UNOBSERVED</span><strong>—</strong><small>Older than 24h or no snapshot</small></article>
+          </div>
+          <div id="confidence-detail" class="confidence-detail">Checking snapshot freshness and sample maturity…</div>
+          <p class="confidence-method">Fresh = observed within 12 hours · Aging = 12–24 hours · Stale = older than 24 hours or never observed. Cohort eligibility means a pool is old enough for a checkpoint; it does not mean that checkpoint has a saved measurement.</p>
+        </div>
 
         <div class="shock-panel" id="liquidity-shocks">
           <div class="shock-heading"><div><div class="metric-top">OBSERVATION-BASED SIGNALS</div><h3>Liquidity shock detector</h3><p>Find large drops and recoveries between consecutive saved observations, with a minimum starting-liquidity filter.</p></div><div class="shock-filters"><label><span>MINIMUM CHANGE</span><select id="shock-threshold"><option value="10">10%+</option><option value="20" selected>20%+</option><option value="30">30%+</option><option value="40">40%+</option><option value="50">50%+</option></select></label><label><span>PREVIOUS LIQUIDITY FLOOR</span><select id="shock-min-liquidity"><option value="0">Any size</option><option value="1000" selected>$1K+</option><option value="5000">$5K+</option><option value="10000">$10K+</option><option value="25000">$25K+</option></select></label><label><span>PERIOD</span><select id="shock-period"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="all">All history</option></select></label></div></div>
