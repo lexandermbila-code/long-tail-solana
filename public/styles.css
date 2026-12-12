@@ -658,3 +658,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 @media(max-width:850px){.report-controls{grid-template-columns:1fr 1fr}.report-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.report-subgrid{grid-template-columns:1fr}}
 @media(max-width:560px){.report-controls{grid-template-columns:1fr}.report-result-head{align-items:flex-start;flex-direction:column}.report-actions{width:100%}.report-actions button{flex:1}.report-kpis strong{font-size:17px}}
 @media print{body *{visibility:hidden!important}.report-section,.report-section *{visibility:visible!important}.report-section{position:absolute;inset:0;width:100%;padding:0 12px;background:#fff!important;color:#222!important}.report-controls,.report-section>.section-heading,.report-actions{display:none!important}.report-kpis,.report-chart-card,.report-detail,.report-limitations{break-inside:avoid;box-shadow:none!important}.report-kpis article,.report-chart-card,.report-detail,.report-limitations{background:#fff!important;border-color:#ddd!important}.report-result-head h3,.report-kpis strong,.report-detail h4,.report-limitations h4{color:#222!important}}
+
+/* Keep both floating helpers visible: Radar AI above the section guide. */
+.radar-ai{right:22px;bottom:88px;z-index:10001}
+.radar-guide-widget{right:22px;bottom:20px;z-index:9990}
+@media(max-width:600px){.radar-ai{right:13px;bottom:84px}.radar-guide-widget{right:13px;bottom:13px}}
