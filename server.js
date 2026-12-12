@@ -753,10 +753,10 @@ async function readLiquidityShocks(thresholdPct=20, days=30, minLiquidity=1000) 
       SELECT s.pool_address,s.observed_at,s.reserve_in_usd,
         LAG(s.reserve_in_usd) OVER (PARTITION BY s.pool_address ORDER BY s.observed_at) AS previous_liquidity_usd,
         LAG(s.observed_at) OVER (PARTITION BY s.pool_address ORDER BY s.observed_at) AS previous_observed_at
-      FROM solana_pool_snapshots s WHERE s.reserve_in_usd>0
+      FROM solana_pool_snapshots s WHERE s.reserve_in_usd IS NOT NULL AND s.reserve_in_usd>=0
     ), changes AS (
       SELECT *,ROUND(((reserve_in_usd-previous_liquidity_usd)/NULLIF(previous_liquidity_usd,0)*100)::numeric,2) AS change_pct
-      FROM ordered WHERE previous_liquidity_usd>0
+      FROM ordered WHERE previous_liquidity_usd>0 AND reserve_in_usd>=0
     )
     SELECT c.pool_address,r.pool_name,r.base_token_symbol,r.dex_id,c.previous_liquidity_usd,
       c.reserve_in_usd AS observed_liquidity_usd,c.change_pct,c.previous_observed_at,c.observed_at,
