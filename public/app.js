@@ -4,9 +4,9 @@ function applyTheme(theme) {
   const selected = theme === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = selected;
   try { localStorage.setItem("longtail-theme", selected); } catch (error) {}
+  const dark = selected === "dark";
   const button = document.getElementById("theme-toggle");
   if (button) {
-    const dark = selected === "dark";
     button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
     button.setAttribute("title", dark ? "Switch to light theme" : "Switch to dark theme");
     button.innerHTML = '<span class="theme-toggle-icon" aria-hidden="true">' + (dark ? "☀" : "☾") + '</span><span class="theme-toggle-label">' + (dark ? "Light" : "Dark") + '</span>';
