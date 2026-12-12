@@ -240,9 +240,32 @@ function renderSurvival(data) {
   if (dexValues.includes(previousDex)) dexSelect.value = previousDex;
   renderResearchTable();
 }
+
+function renderLiquidityShocks(data){
+ const summary=$("shock-summary"),table=$("shock-table");
+ const fmt=v=>v==null?"—":"$"+Number(v).toLocaleString("en-US",{maximumFractionDigits:0});
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ summary.innerHTML=[["QUALIFYING CHANGES",data.totalEvents||0],["LIQUIDITY DROPS",data.drops||0],["RECOVERIES",data.recoveries||0]].map(([label,value])=>'<article><span>'+label+'</span><strong>'+Number(value).toLocaleString()+'</strong></article>').join("");
+ table.innerHTML=data.events?.length?data.events.map(e=>{
+  const change=Number(e.change_pct),down=change<0,name=e.base_token_symbol||e.pool_name||e.pool_address;
+  const at=new Date(e.observed_at).toLocaleString([],{dateStyle:"medium",timeStyle:"short"});
+  return '<tr><td><strong>'+esc(name)+'</strong><small class="shock-address">'+esc(e.pool_name||e.pool_address)+'</small></td><td>'+esc(e.dex_id||"Unknown DEX")+'</td><td class="'+(down?"negative":"positive")+'">'+(change>0?"+":"")+change.toFixed(2)+'%</td><td>'+fmt(e.previous_liquidity_usd)+'</td><td>'+fmt(e.observed_liquidity_usd)+'</td><td>'+esc(at)+'</td></tr>';
+ }).join(""):'<tr><td colspan="6" class="table-loading">No changes meet this threshold in the selected period. Movements between saved observations may still have occurred.</td></tr>';
+ $("shock-method").textContent=data.methodology||"Changes are calculated between consecutive saved positive-liquidity observations.";
+}
+async function loadLiquidityShocks(){
+ const threshold=$("shock-threshold"),period=$("shock-period");if(!threshold||!period)return;
+ $("shock-table").innerHTML='<tr><td colspan="6" class="table-loading">Analysing saved observations…</td></tr>';
+ try{const params=new URLSearchParams({threshold:threshold.value,period:period.value});renderLiquidityShocks(await api("/api/solana/liquidity-shocks?"+params.toString()));}
+ catch(error){const msg=String(error.message).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));$("shock-table").innerHTML='<tr><td colspan="6" class="table-loading">'+msg+'</td></tr>';}
+}
+$("shock-threshold")?.addEventListener("change",loadLiquidityShocks);
+$("shock-period")?.addEventListener("change",loadLiquidityShocks);
+
 async function loadSurvival() {
   try { renderSurvival(await api("/api/solana/survival")); }
   catch (error) { $("survival-table").innerHTML = `<tr><td colspan="11" class="table-loading">${error.message}</td></tr>`; }
+  await loadLiquidityShocks();
 }
 
 function renderCollectorStatus(data) {
