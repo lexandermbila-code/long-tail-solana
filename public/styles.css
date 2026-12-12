@@ -663,3 +663,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .radar-ai{right:22px;bottom:88px;z-index:10001}
 .radar-guide-widget{right:22px;bottom:20px;z-index:9990}
 @media(max-width:600px){.radar-ai{right:13px;bottom:84px}.radar-guide-widget{right:13px;bottom:13px}}
+
+/* Liquidity Shock Detector */
+.shock-panel{margin:0 0 14px;padding:17px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.shock-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:13px}
+.shock-heading h3{margin:7px 0 4px;color:var(--text);font-size:16px}
+.shock-heading p,.shock-method{margin:0;color:var(--muted);font-size:10px;line-height:1.7}
+.shock-filters{display:flex;gap:8px}
+.shock-filters label{display:grid;gap:6px;min-width:112px}
+.shock-filters label span,.shock-summary span{color:var(--muted);font:8px var(--mono);letter-spacing:.7px}
+.shock-filters select{padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--text);font:10px var(--mono)}
+.shock-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 12px}
+.shock-summary article{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.shock-summary strong{color:var(--text);font-size:20px}
+.shock-table-wrap{max-height:430px}
+.shock-table-wrap td strong{color:var(--text);font:600 11px var(--sans)}
+.shock-address{display:block;max-width:180px;margin-top:4px;overflow:hidden;color:var(--muted);font:8px var(--mono);text-overflow:ellipsis}
+.shock-method{padding-top:10px}
+:root[data-theme="dark"] .shock-panel,:root[data-theme="dark"] .shock-summary article{background:#1A1B27;border-color:#3C394D}
+:root[data-theme="dark"] .shock-filters select{background:#242330;border-color:#494456;color:#E7E2EF}
+@media(max-width:650px){.shock-heading{align-items:flex-start;flex-direction:column}.shock-filters{width:100%}.shock-filters label{flex:1;min-width:0}.shock-summary strong{font-size:17px}.shock-panel{padding:12px}}
