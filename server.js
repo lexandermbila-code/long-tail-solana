@@ -278,7 +278,7 @@ app.get("/api/solana/survival", async (_req,res) => {
             SELECT reserve_in_usd
             FROM solana_pool_snapshots
             WHERE pool_address=r.pool_address
-              AND observed_at >= r.first_seen_at + m.age
+              AND observed_at >= COALESCE(r.baseline_observed_at,r.first_seen_at) + m.age
             ORDER BY observed_at ASC
             LIMIT 1
           ) s ON TRUE
@@ -314,7 +314,7 @@ app.get("/api/solana/survival", async (_req,res) => {
             SELECT reserve_in_usd
             FROM solana_pool_snapshots
             WHERE pool_address=r.pool_address
-              AND observed_at >= r.first_seen_at + m.age
+              AND observed_at >= COALESCE(r.baseline_observed_at,r.first_seen_at) + m.age
             ORDER BY observed_at ASC
             LIMIT 1
           ) s ON TRUE
