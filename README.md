@@ -6,6 +6,9 @@ It combines CoinGecko global market benchmarks with Solana DEX pool discovery an
 
 ## Features
 
+- First-visit guided dashboard tour with section-by-section explanations, skip controls and replay from the top bar.
+- Light and dark appearance modes with a remembered browser preference.
+
 - Global market capitalization, 24-hour volume and Bitcoin dominance.
 - SOL price and 24-hour movement.
 - Market-watch table with prices, market caps and 7-day sparklines.

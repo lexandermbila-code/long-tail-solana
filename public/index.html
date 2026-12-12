@@ -33,7 +33,7 @@
       <header class="topbar">
         <div class="mobile-brand"><span class="brand-mark">L</span> LONGTAIL RADAR</div>
         <div class="breadcrumb">MARKETS <span>/</span> OVERVIEW</div>
-        <div class="top-actions"><span class="live-dot"></span><span id="last-updated">Connecting to market data</span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark</span></button><button id="refresh-btn" class="refresh-btn" title="Refresh data">↻ <span>Refresh</span></button></div>
+        <div class="top-actions"><span class="live-dot"></span><span id="last-updated">Connecting to market data</span><button id="start-tour" class="tour-launch" type="button" title="Take the dashboard tour">◎ <span>Take tour</span></button><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark</span></button><button id="refresh-btn" class="refresh-btn" title="Refresh data">↻ <span>Refresh</span></button></div>
       </header>
 
       <section class="hero" id="overview">
@@ -133,6 +133,19 @@
       <footer><span>LONGTAIL RADAR <span class="footer-sep">/</span> BUILT FOR THE SOLANA ECOSYSTEM</span><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko ↗</a></footer>
     </main>
   </div>
+
+  <div id="product-tour" class="product-tour" hidden aria-live="polite">
+    <div class="tour-backdrop"></div>
+    <section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-description">
+      <div class="tour-card-top"><span class="tour-kicker">LONGTAIL RADAR · QUICK TOUR</span><button id="tour-close" class="tour-close" type="button" aria-label="Skip tour">×</button></div>
+      <div class="tour-progress"><span id="tour-progress-fill"></span></div>
+      <div class="tour-step-count" id="tour-step-count">STEP 1 OF 7</div>
+      <h2 id="tour-title">Welcome to Longtail Radar</h2>
+      <p id="tour-description">Explore Solana's long-tail markets, understand liquidity behaviour and discover pools beyond the headlines.</p>
+      <div class="tour-card-footer"><button id="tour-skip" class="tour-skip" type="button">Skip tour</button><div class="tour-actions"><button id="tour-back" class="tour-back" type="button" disabled>Back</button><button id="tour-next" class="tour-next" type="button">Next <span>→</span></button></div></div>
+    </section>
+  </div>
+
   <div id="toast" class="toast" role="status"></div>
   <script src="/app.js"></script>
 </body>
