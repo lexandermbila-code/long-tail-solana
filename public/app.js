@@ -391,3 +391,37 @@ Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), load
   try{if(localStorage.getItem("longtail-guide-open")==="1")setOpen(true);}catch(e){}
   toggle.addEventListener("click",()=>{try{localStorage.setItem("longtail-guide-open",panel.hidden?"0":"1");}catch(e){}});
 })();
+
+
+/* Radar AI: conversational interface over the first-party research analysis endpoint. */
+(() => {
+  const panel=document.getElementById("radar-ai-panel"),toggle=document.getElementById("radar-ai-toggle");
+  if(!panel||!toggle)return;
+  const chat=document.getElementById("radar-ai-chat"),analysis=document.getElementById("radar-ai-analysis");
+  const messages=document.getElementById("radar-ai-messages"),report=document.getElementById("radar-ai-report");
+  let busy=false;
+  const open=state=>{panel.hidden=!state;toggle.setAttribute("aria-expanded",String(state));toggle.classList.toggle("is-open",state);};
+  const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const renderResult=(target,data)=>{target.innerHTML='<div class="radar-ai-answer">'+escapeHtml(data.answer).replace(/\n/g,"<br>")+'</div>'+(data.facts?.length?'<div class="radar-ai-facts">'+data.facts.map(f=>'<div><span>'+escapeHtml(f.label)+'</span><strong>'+escapeHtml(f.value)+'</strong><small>'+escapeHtml(f.detail)+'</small></div>').join("")+'</div>':"")+'<small class="radar-ai-source">Source: '+escapeHtml(data.source)+' · '+(data.latestSnapshotAt?"Latest snapshot "+escapeHtml(new Date(data.latestSnapshotAt).toLocaleString()):"No snapshot timestamp returned")+'</small>';};
+  const ask=async(question,mode="chat")=>{
+    if(busy)return;
+    busy=true;
+    const target=mode==="analysis"?report:messages;
+    if(mode==="chat"){messages.insertAdjacentHTML("beforeend",'<div class="radar-ai-message user">'+escapeHtml(question)+'</div><div class="radar-ai-message assistant" data-pending="1">Checking the research database…</div>');messages.scrollTop=messages.scrollHeight;}
+    else report.innerHTML='<p class="radar-ai-loading">Analysing saved observations…</p>';
+    try{
+      const response=await fetch("/api/radar/analyze",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({question})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Analysis unavailable");
+      if(mode==="chat"){const pending=messages.querySelector('[data-pending="1"]');if(pending){pending.removeAttribute("data-pending");pending.textContent=data.answer;pending.insertAdjacentHTML("beforeend",data.facts?.length?'<div class="radar-ai-inline-facts">'+data.facts.map(f=>'<span><b>'+escapeHtml(f.label)+'</b> '+escapeHtml(f.value)+'</span>').join("")+'</div>':"");pending.insertAdjacentHTML("beforeend",'<small>Source: '+escapeHtml(data.source)+' · '+(data.latestSnapshotAt?escapeHtml(new Date(data.latestSnapshotAt).toLocaleString()):"No snapshot timestamp")+'</small>');}messages.scrollTop=messages.scrollHeight;}
+      else renderResult(target,data);
+    }catch(error){if(mode==="chat"){const pending=messages.querySelector('[data-pending="1"]');if(pending)pending.textContent=error.message;}else target.textContent=error.message;}
+    finally{busy=false;}
+  };
+  toggle.addEventListener("click",()=>open(panel.hidden));
+  document.getElementById("radar-ai-close").addEventListener("click",()=>open(false));
+  document.querySelectorAll("[data-ai-tab]").forEach(button=>button.addEventListener("click",()=>{const isChat=button.dataset.aiTab==="chat";chat.hidden=!isChat;analysis.hidden=isChat;document.querySelectorAll("[data-ai-tab]").forEach(b=>b.classList.toggle("active",b===button));}));
+  document.getElementById("radar-ai-form").addEventListener("submit",event=>{event.preventDefault();const input=document.getElementById("radar-ai-input");const q=input.value.trim();if(!q)return;input.value="";ask(q,"chat");});
+  document.querySelectorAll("[data-ai-question]").forEach(button=>button.addEventListener("click",()=>{open(true);ask(button.dataset.aiQuestion,button.closest("#radar-ai-analysis")?"analysis":"chat");}));
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)open(false);});
+})();
