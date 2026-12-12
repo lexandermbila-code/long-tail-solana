@@ -33,7 +33,7 @@
       <header class="topbar">
         <div class="mobile-brand"><span class="brand-mark">L</span> LONGTAIL RADAR</div>
         <div class="breadcrumb">MARKETS <span>/</span> OVERVIEW</div>
-        <div class="top-actions"><span class="live-dot"></span><span id="last-updated">Connecting to market data</span><button id="start-tour" class="tour-launch" type="button" title="Take the dashboard tour">◎ <span>Take tour</span></button><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark</span></button><button id="refresh-btn" class="refresh-btn" title="Refresh data">↻ <span>Refresh</span></button></div>
+        <div class="top-actions"><span class="live-dot"></span><span id="last-updated">Connecting to market data</span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark</span></button><button id="refresh-btn" class="refresh-btn" title="Refresh data">↻ <span>Refresh</span></button></div>
       </header>
 
       <section class="hero" id="overview">
@@ -134,18 +134,15 @@
     </main>
   </div>
 
-  <div id="product-tour" class="product-tour" hidden aria-live="polite">
-    <div class="tour-backdrop"></div>
-    <section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-description">
-      <div class="tour-card-top"><span class="tour-kicker">LONGTAIL RADAR · QUICK TOUR</span><button id="tour-close" class="tour-close" type="button" aria-label="Skip tour">×</button></div>
-      <div class="tour-progress"><span id="tour-progress-fill"></span></div>
-      <div class="tour-step-count" id="tour-step-count">STEP 1 OF 7</div>
-      <h2 id="tour-title">Welcome to Longtail Radar</h2>
-      <p id="tour-description">Explore Solana's long-tail markets, understand liquidity behaviour and discover pools beyond the headlines.</p>
-      <div class="tour-card-footer"><button id="tour-skip" class="tour-skip" type="button">Skip tour</button><div class="tour-actions"><button id="tour-back" class="tour-back" type="button" disabled>Back</button><button id="tour-next" class="tour-next" type="button">Next <span>→</span></button></div></div>
-    </section>
-  </div>
 
+  <aside id="radar-guide-widget" class="radar-guide-widget" aria-label="Radar Guide">
+    <section id="radar-guide-panel" class="radar-guide-panel" hidden aria-live="polite">
+      <header class="radar-guide-header"><span class="radar-guide-avatar">◎</span><div><strong>Radar Guide</strong><small>Your dashboard companion</small></div><button id="radar-guide-close" type="button" aria-label="Close guide">×</button></header>
+      <div class="radar-guide-body"><span class="radar-guide-context" id="radar-guide-context">DASHBOARD GUIDE</span><h3 id="radar-guide-title">Welcome to Longtail Radar</h3><p id="radar-guide-text">I can explain what you're looking at and how to use the data. Scroll through the dashboard and I'll update my tips for each section.</p><div class="radar-guide-tip" id="radar-guide-tip">Tip: Start with the market snapshot, then explore liquidity retention.</div></div>
+      <footer class="radar-guide-footer"><button id="radar-guide-prev" type="button">Previous</button><span id="radar-guide-count">1 / 7</span><button id="radar-guide-next" type="button">Next section →</button></footer>
+    </section>
+    <button id="radar-guide-toggle" class="radar-guide-toggle" type="button" aria-expanded="false" aria-controls="radar-guide-panel"><span class="radar-guide-bot-icon">◎</span><span class="radar-guide-toggle-label">Ask the guide</span><span class="radar-guide-pulse"></span></button>
+  </aside>
   <div id="toast" class="toast" role="status"></div>
   <script src="/app.js"></script>
 </body>
