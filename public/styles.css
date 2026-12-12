@@ -87,3 +87,76 @@
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 @media(max-width:900px){.guide-grid{grid-template-columns:1fr 1fr}.guide-card:last-child{grid-column:1/-1}}
 @media(max-width:620px){.getting-started-heading{align-items:flex-start;flex-direction:column}.guide-grid{grid-template-columns:1fr}.guide-card:last-child{grid-column:auto}.guide-card{min-height:135px}.guide-link{padding-top:2px}}
+
+
+/* Mint + lavender + soft charcoal visual system */
+:root{
+  color-scheme:dark;
+  --bg:#111318;
+  --panel:#191c23;
+  --panel2:#20232c;
+  --line:#303440;
+  --muted:#a2a6b4;
+  --text:#f1f2f7;
+  --green:#b9f3cf;
+  --cyan:#c9c0f5;
+  --purple:#c9c0f5;
+  --red:#ff9da8;
+}
+body{background:var(--bg);color:var(--text)}
+.sidebar{background:#15171d;border-color:#303440}
+.brand-mark{border-color:#547b68;color:var(--green);background:linear-gradient(145deg,#26372f,#29263a)}
+.brand-muted,.eyebrow,.metric-top span,.pool-chain,.positive,.footer-sep{color:var(--green)}
+.nav-item{color:#b6bac6}
+.nav-item.active,.tab.active{background:#26352f;border-color:#526f60;color:var(--green)}
+.network-pill{color:#d9dbe5}
+.network-pill i,.live-dot{background:var(--green);box-shadow:0 0 12px #b9f3cf66}
+.hero-copy,.section-heading p,.metric-foot,.pool-pair,.pool-address,.pool-stat label,.chart-heading p,.chart-legend,.research-intro span{color:#a7abba}
+h1 em{color:var(--green)}
+.orbit{border-color:#53675d}
+.orbit-two{border-color:#514b68}
+.orbit-core{background:linear-gradient(145deg,#b9f3cf,#c9c0f5);color:#1a2020;box-shadow:0 0 55px #c9c0f544}
+.metric-card,.pool-card,.loading-card,.empty-card,.table-wrap,.chart-panel,.narrative-card{background:var(--panel);border-color:var(--line)}
+.sol-card{border-color:#637d70;background:linear-gradient(145deg,#26352e,#20232c)}
+.tab.active{background:#29372f;border-color:#607b6c;color:var(--green)}
+.search-form input,.research-toolbar input,.research-toolbar select{background:#20232c;border-color:#3a3e4b;color:var(--text)}
+.search-form button{background:var(--green);color:#17211b}
+.search-form input:focus,.research-toolbar input:focus,.research-toolbar select:focus{border-color:#b9f3cf}
+.pool-chain{border-color:#526c5e}
+.pool-stat strong,td{color:#e2e3ec}
+th{color:#a6a9b7;border-color:var(--line)}
+td{border-color:#2b2e38}
+.insight-note{border-color:#514b68;background:linear-gradient(110deg,#252b2b,#252333);color:#c5c7d2}
+.note-kicker,.narrative-rank{color:var(--purple)}
+.insight-note strong{color:#f1f2f7}
+.narrative-meta{border-color:var(--line);color:#a6a9b7}
+.narrative-meta b{color:#e6e6ee}
+.survival-method,.collector-panel,.research-toolbar{background:#191c23;border-color:var(--line);color:#b6bac6}
+.chart-gridline{stroke:#3a3d49}
+.chart-baseline{stroke:var(--purple)}
+.chart-baseline-label,.chart-missing-label{fill:var(--purple)}
+.chart-line{stroke:var(--green)}
+.chart-point{fill:var(--green);stroke:#191c23}
+.chart-value-label{fill:#f1f2f7}
+.chart-missing{fill:#191c23;stroke:#9991c9}
+.chart-legend i{background:var(--green)}
+.export-btn{border-color:#6b638d;color:var(--purple)}
+.export-btn:hover{background:#2a2738}
+.research-intro{background:#1d2029;border-color:#454052}
+.research-intro strong{color:#f1f2f7}
+.copy-address-btn{border-color:#506c5c;background:#26352f;color:var(--green)}
+.copy-address-btn:hover{background:#30473a;border-color:#8bb69c}
+.pool-explorer-link:hover{color:var(--purple)}
+.dex-comparison-table .dex-median{color:var(--green)}
+.dex-comparison-table .dex-name{color:#f1f2f7}
+.collector-state{border-color:#526c5e;color:var(--green)}
+.collector-state.is-running{border-color:#766a9f;color:var(--purple)}
+.collector-state.has-error{border-color:#80535d;color:#ffabb4}
+.collector-metrics>div{background:#20232c;border-color:#393d49}
+.toast{background:#26352f;border-color:#587c67;color:#d6f6e2}
+.guide-card{background:linear-gradient(145deg,#202a26,#242333);border-color:#3c414b}
+.guide-card:hover{border-color:#9b91ca}
+.guide-number,.guide-action{color:var(--purple)}
+.guide-footnote span{color:var(--green)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(--purple)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
