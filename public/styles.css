@@ -721,3 +721,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .confidence-method{padding-top:8px;font-size:9px}
 :root[data-theme="dark"] .confidence-panel,:root[data-theme="dark"] .confidence-metrics article{border-color:#3C394D;background:#1A1B27}
 @media(max-width:760px){.confidence-panel{padding:12px}.confidence-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.confidence-heading{align-items:flex-start;flex-direction:column}}
+
+/* Personal Pool Watchlist */
+.watchlist-panel{margin:16px 0;padding:18px;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+.watchlist-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:14px}
+.watchlist-heading h3{margin:7px 0 4px;color:var(--text);font-size:16px}
+.watchlist-heading p,.watchlist-note{margin:0;color:var(--muted);font-size:10px;line-height:1.7}
+.watchlist-count{padding:7px 9px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font:8px var(--mono)}
+.watchlist-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.watchlist-card{min-width:0;padding:13px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.watchlist-card-top{display:flex;justify-content:space-between;gap:10px}
+.watchlist-card-top>div{display:grid;gap:4px;min-width:0}
+.watchlist-card-top strong{overflow:hidden;color:var(--text);font-size:12px;text-overflow:ellipsis}
+.watchlist-card-top small,.watchlist-card-foot{color:var(--muted);font-size:9px}
+.watchlist-remove-btn,.watchlist-save-btn{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--muted);font-size:8px;font-weight:800;cursor:pointer}
+.watchlist-save-btn{margin-left:6px;white-space:nowrap}
+.watchlist-liquidity{display:grid;gap:5px;margin-top:13px}
+.watchlist-liquidity span{color:var(--muted);font:8px var(--mono);letter-spacing:.5px}
+.watchlist-liquidity strong{color:var(--text);font:700 20px var(--mono)}
+.watchlist-liquidity em{font-size:9px;font-style:normal}
+.watchlist-spark{width:100%;height:35px;margin-top:8px;overflow:visible}
+.watchlist-spark polyline{fill:none;stroke:#9945FF;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.watchlist-spark-empty{display:block;padding:12px 0;color:var(--muted);font-size:9px}
+.watchlist-card-foot{display:flex;justify-content:space-between;gap:8px;margin:8px 0;flex-wrap:wrap}
+.watchlist-card>a{color:#8252C9;font-size:9px;font-weight:800;text-decoration:none}
+.watchlist-empty{grid-column:1/-1;padding:18px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:10px;text-align:center}
+.watchlist-note{padding-top:12px}
+:root[data-theme="dark"] .watchlist-panel,:root[data-theme="dark"] .watchlist-card{border-color:#3C394D;background:#1A1B27}
+:root[data-theme="dark"] .watchlist-remove-btn,:root[data-theme="dark"] .watchlist-save-btn{border-color:#494456;color:#D8C2FF}
+@media(max-width:650px){.watchlist-panel{padding:12px}.watchlist-grid{grid-template-columns:1fr}.watchlist-heading{align-items:flex-start;flex-direction:column}}

@@ -181,8 +181,10 @@ function renderResearchTable() {
     const address = p.pool_address || "";
     const poolUrl = "https://www.geckoterminal.com/solana/pools/" + encodeURIComponent(address);
     const tokenLogo = p.base_token_image_url ? '<img class="token-logo" src="'+p.base_token_image_url+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '<span class="token-logo-fallback">◎</span>';
+    const isSaved = getWatchlistAddresses().includes(address);
+    const watchButton = '<button type="button" class="watchlist-save-btn" data-watch-pool="' + address + '" aria-pressed="' + isSaved + '">' + (isSaved ? "SAVED ✓" : "＋ SAVE") + '</button>';
     const dexLogo = p.dex_image_url ? '<img class="dex-logo" src="'+p.dex_image_url+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '';
-    return '<tr><td><div class="asset-cell">'+tokenLogo+name+'</div><div class="tracked-pool-links"><code title="'+address+'">'+short(address,7)+'</code><button type="button" class="copy-address-btn" data-copy-address="'+address+'" aria-label="Copy pool contract address">COPY CA</button><a href="'+poolUrl+'" target="_blank" rel="noopener noreferrer" class="pool-explorer-link">VIEW ON COINGECKO ↗</a></div></td><td><span class="dex-cell">'+dexLogo+(p.dex_id || "—")+'</span></td><td>'+seen+'</td><td>'+initial+'</td><td>'+current+'</td><td>'+retention(p.retention_24h,"24H")+'</td><td>'+retention(p.retention_48h,"48H")+'</td><td>'+retention(p.retention_7d,"7D")+'</td><td>'+retention(p.retention_30d,"30D")+'</td><td>'+lastSeen+'</td><td>'+Number(p.snapshots || 0)+'</td></tr>';
+    return '<tr><td><div class="asset-cell">'+tokenLogo+name+'</div><div class="tracked-pool-links"><code title="'+address+'">'+short(address,7)+'</code><button type="button" class="copy-address-btn" data-copy-address="'+address+'" aria-label="Copy pool contract address">COPY CA</button><a href="'+poolUrl+'" target="_blank" rel="noopener noreferrer" class="pool-explorer-link">VIEW ON COINGECKO ↗</a>'+watchButton+'</div></td><td><span class="dex-cell">'+dexLogo+(p.dex_id || "—")+'</span></td><td>'+seen+'</td><td>'+initial+'</td><td>'+current+'</td><td>'+retention(p.retention_24h,"24H")+'</td><td>'+retention(p.retention_48h,"48H")+'</td><td>'+retention(p.retention_7d,"7D")+'</td><td>'+retention(p.retention_30d,"30D")+'</td><td>'+lastSeen+'</td><td>'+Number(p.snapshots || 0)+'</td></tr>';
   }).join("") : '<tr><td colspan="11" class="table-loading">No pools match these filters. Try a broader search or reset the filters.</td></tr>';
 }
 function renderDexComparison(rows = []) {
@@ -415,7 +417,70 @@ $("survival-table").addEventListener("click", async (event) => {
 });
 ["research-query","research-dex","research-min-liquidity","research-sort"].forEach(id => $(id).addEventListener(id === "research-query" ? "input" : "change", renderResearchTable));
 $("research-reset").addEventListener("click", () => { $("research-query").value=""; $("research-dex").value=""; $("research-min-liquidity").value="0"; $("research-sort").value="newest"; renderResearchTable(); });
+
+const WATCHLIST_KEY = "longtail-pool-watchlist-v1";
+function getWatchlistAddresses() {
+  try {
+    const values=JSON.parse(localStorage.getItem(WATCHLIST_KEY)||"[]");
+    return Array.isArray(values)?[...new Set(values.filter(v=>typeof v==="string"&&v.length>0))].slice(0,25):[];
+  } catch(error) { return []; }
+}
+function setWatchlistAddresses(values) {
+  try { localStorage.setItem(WATCHLIST_KEY,JSON.stringify([...new Set(values)].slice(0,25))); }
+  catch(error) { toast("This browser could not save your watchlist."); }
+}
+function escapeWatchlist(value) {
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+async function loadPoolWatchlist() {
+  const target=$("watchlist-grid"),count=$("watchlist-count");
+  if(!target||!count)return;
+  const addresses=getWatchlistAddresses();
+  count.textContent=addresses.length+" SAVED";
+  if(!addresses.length){target.innerHTML='<div class="watchlist-empty">Save a pool from the research table to start your watchlist.</div>';return;}
+  target.innerHTML='<div class="watchlist-empty">Loading saved pool observations…</div>';
+  try {
+    const data=await api("/api/solana/watchlist?addresses="+encodeURIComponent(addresses.join(",")));
+    const pools=data.pools||[];
+    const found=new Set(pools.map(p=>p.pool_address));
+    const missing=addresses.filter(a=>!found.has(a));
+    if(missing.length) target.innerHTML='<div class="watchlist-empty">'+missing.length+' saved pool(s) are not currently in the research registry. They remain saved in this browser.</div>';
+    if(!pools.length)return;
+    target.innerHTML=pools.map(p=>{
+      const history=Array.isArray(p.history)?p.history:[];
+      const latest=history.length?history[history.length-1]:null;
+      const previous=history.length>1?history[history.length-2]:null;
+      const current=latest?.liquidity_usd==null?null:Number(latest.liquidity_usd);
+      const prior=previous?.liquidity_usd==null?null:Number(previous.liquidity_usd);
+      const change=current!=null&&prior>0?(current/prior-1)*100:null;
+      const values=history.map(h=>Number(h.liquidity_usd)).filter(Number.isFinite);
+      const spark=values.length>1?'<svg viewBox="0 0 120 28" class="watchlist-spark" role="img" aria-label="Saved liquidity trend"><polyline points="'+values.map((v,i)=>{const min=Math.min(...values),range=Math.max(...values)-min||1;return (i/(values.length-1)*116+2)+","+(25-(v-min)/range*22)}).join(" ")+'" /></svg>':'<span class="watchlist-spark-empty">More observations needed for a trend</span>';
+      const observed=latest?.observed_at?new Date(latest.observed_at).toLocaleString([],{dateStyle:"medium",timeStyle:"short"}):"No saved snapshot";
+      const name=p.base_token_symbol||p.pool_name||short(p.pool_address,7);
+      return '<article class="watchlist-card"><div class="watchlist-card-top"><div><strong>'+escapeWatchlist(name)+'</strong><small>'+escapeWatchlist(p.dex_id||"Unknown DEX")+'</small></div><button type="button" class="watchlist-remove-btn" data-unwatch-pool="'+escapeWatchlist(p.pool_address)+'" aria-label="Remove '+escapeWatchlist(name)+' from watchlist">Remove</button></div><div class="watchlist-liquidity"><span>LAST OBSERVED LIQUIDITY</span><strong>'+(current==null?"—":money(current,0))+'</strong><em class="'+(change==null?"":change>=0?"positive":"negative")+'">'+(change==null?"No interval change":(change>=0?"+":"")+change.toFixed(1)+"% since previous snapshot")+'</em></div>'+spark+'<div class="watchlist-card-foot"><span>'+history.length+' saved observations</span><span>'+escapeWatchlist(observed)+'</span></div><a href="https://www.geckoterminal.com/solana/pools/'+encodeURIComponent(p.pool_address)+'" target="_blank" rel="noopener noreferrer">Open pool ↗</a></article>';
+    }).join("")+(missing.length?'<div class="watchlist-empty">'+missing.length+' saved pool(s) are not yet in the research registry.</div>':"");
+  } catch(error) {
+    target.innerHTML='<div class="watchlist-empty">Watchlist temporarily unavailable: '+escapeWatchlist(error.message)+'</div>';
+  }
+}
+document.addEventListener("click",event=>{
+  const save=event.target.closest("[data-watch-pool]");
+  const remove=event.target.closest("[data-unwatch-pool]");
+  if(save){
+    const address=save.dataset.watchPool,items=getWatchlistAddresses();
+    if(items.includes(address)){setWatchlistAddresses(items.filter(v=>v!==address));toast("Pool removed from watchlist");}
+    else if(items.length>=25){toast("Watchlist limit reached (25 pools)");return;}
+    else {setWatchlistAddresses([...items,address]);toast("Pool saved to your watchlist");}
+    renderResearchTable();loadPoolWatchlist();
+  }
+  if(remove){
+    setWatchlistAddresses(getWatchlistAddresses().filter(v=>v!==remove.dataset.unwatchPool));
+    renderResearchTable();loadPoolWatchlist();toast("Pool removed from watchlist");
+  }
+});
+
 Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork(), loadCollectorStatus(), loadDataConfidence()]);
+loadPoolWatchlist();
 
 
 
@@ -489,7 +554,8 @@ Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), load
   const svgChart=series=>{if(!series.length)return '<div class="report-chart-empty">No snapshots in this period. Try a longer reporting window.</div>';const values=series.map(x=>Number(x.medianLiquidity)).filter(Number.isFinite);if(!values.length)return '<div class="report-chart-empty">No valid liquidity values available.</div>';const w=720,h=190,pad=24,min=Math.min(...values),max=Math.max(...values),range=max-min||1;const pts=series.map((x,i)=>{const v=Number(x.medianLiquidity);return (pad+i*(w-2*pad)/Math.max(1,series.length-1))+","+(h-pad-(v-min)/range*(h-2*pad));}).join(" ");return '<svg class="report-chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Daily median observed liquidity chart"><line x1="'+pad+'" y1="'+(h-pad)+'" x2="'+(w-pad)+'" y2="'+(h-pad)+'" stroke="currentColor" opacity=".18"/><polyline points="'+pts+'" fill="none" stroke="#8A56D9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+series.map((x,i)=>{const v=Number(x.medianLiquidity);const cx=pad+i*(w-2*pad)/Math.max(1,series.length-1),cy=h-pad-(v-min)/range*(h-2*pad);return '<circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="#14B879"><title>'+esc(new Date(x.date).toLocaleDateString())+': '+money(v)+' · '+x.observations+' observations</title></circle>';}).join("")+'</svg><div class="report-chart-range"><span>'+esc(new Date(series[0].date).toLocaleDateString())+'</span><span>'+esc(new Date(series[series.length-1].date).toLocaleDateString())+'</span></div>';};
   const render=d=>{const s=d.summary;output.innerHTML='<div class="report-result-head"><div><span class="eyebrow">GENERATED RESEARCH</span><h3>'+esc(d.title)+'</h3><p>'+esc(d.filters.dex)+' · '+esc(d.filters.period)+(d.filters.pool!=="All tracked pools"?" · Selected pool":"")+'</p></div><div class="report-actions"><button type="button" id="report-print">Print / Save PDF</button><button type="button" id="report-csv">Download CSV</button></div></div><div class="report-kpis"><article><span>POOLS INCLUDED</span><strong>'+s.pools.toLocaleString()+'</strong></article><article><span>SAVED SNAPSHOTS</span><strong>'+s.snapshots.toLocaleString()+'</strong></article><article><span>MEDIAN LAST LIQUIDITY</span><strong>'+money(s.medianLastLiquidity)+'</strong></article><article><span>MEDIAN CURRENT RETENTION</span><strong>'+(s.medianCurrentRetention==null?"—":Number(s.medianCurrentRetention).toFixed(1)+"%")+'</strong></article></div><div class="report-chart-card"><div><strong>Daily median observed liquidity</strong><span>USD · based on saved snapshots, not live prices</span></div>'+svgChart(d.series)+'</div><div class="report-subgrid"><section class="report-detail"><h4>Coverage & freshness</h4><dl><dt>Pools with valid baselines</dt><dd>'+s.baselined+'</dd><dt>Average last-observed liquidity</dt><dd>'+money(s.avgLastLiquidity)+'</dd><dt>First snapshot in period</dt><dd>'+esc(date(s.firstSnapshot))+'</dd><dt>Latest snapshot in period</dt><dd>'+esc(date(s.latestSnapshot))+'</dd><dt>Report generated</dt><dd>'+esc(date(d.generatedAt))+'</dd></dl></section><section class="report-detail"><h4>Methodology</h4><p>'+esc(d.methodology)+'</p></section></div><section class="report-detail report-top-pools"><h4>Largest last-observed pools in this selection</h4><div class="table-wrap"><table><thead><tr><th>POOL</th><th>DEX</th><th>LAST OBSERVED LIQUIDITY</th><th>CURRENT RETENTION</th><th>SNAPSHOTS</th></tr></thead><tbody>'+(d.topPools.length?d.topPools.map(p=>'<tr><td>'+esc(p.symbol||p.name||"Pool")+'<small>'+esc(p.address)+'</small></td><td>'+esc(p.dex)+'</td><td>'+money(p.lastLiquidity)+'</td><td>'+(p.retention==null?"—":Number(p.retention).toFixed(1)+"%")+'</td><td>'+p.snapshots+'</td></tr>').join(""):'<tr><td colspan="5">No matching pools found.</td></tr>')+'</tbody></table></div></section><section class="report-limitations"><h4>Limitations & interpretation</h4><ul>'+d.limitations.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></section><div class="report-source">Source: '+esc(d.source)+' · Latest saved observation: '+esc(date(s.latestSnapshot))+'</div>';
     document.getElementById("report-print").addEventListener("click",()=>window.print());
-    document.getElementById("report-csv").addEventListener("click",()=>{const rows=[["date","daily_median_liquidity_usd","observations"],...d.series.map(x=>[x.date,x.medianLiquidity,x.observations])];const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="longtail-radar-research-"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);});
+    document.getElementById("report-csv").addEventListener("click",()=>{const rows=[["date","daily_median_liquidity_usd","observations"],...d.series.map(x=>[x.date,x.medianLiquidity,x.observations])];const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r
+");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="longtail-radar-research-"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);});
   };
   form.addEventListener("submit",async e=>{e.preventDefault();const button=form.querySelector("button[type=submit]");button.disabled=true;button.textContent="Generating…";output.innerHTML='<div class="report-empty"><strong>Building your report…</strong><p>Reading saved pool observations and calculating summary statistics.</p></div>';try{const r=await fetch("/api/research/report",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({dex:dexSelect.value,pool:poolSelect.value,period:periodSelect.value})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Report generation failed");render(d);}catch(err){output.innerHTML='<div class="report-error">'+esc(err.message)+'</div>';}finally{button.disabled=false;button.textContent="Generate report ↗";}});
   loadOptions();
