@@ -750,3 +750,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 :root[data-theme="dark"] .watchlist-panel,:root[data-theme="dark"] .watchlist-card{border-color:#3C394D;background:#1A1B27}
 :root[data-theme="dark"] .watchlist-remove-btn,:root[data-theme="dark"] .watchlist-save-btn{border-color:#494456;color:#D8C2FF}
 @media(max-width:650px){.watchlist-panel{padding:12px}.watchlist-grid{grid-template-columns:1fr}.watchlist-heading{align-items:flex-start;flex-direction:column}}
+
+/* Shareable research report action */
+#report-share{border-color:#D9C9F2;background:#F4EFFB;color:#7042B2}
+#report-share:disabled{opacity:.6;cursor:wait}
+:root[data-theme="dark"] #report-share{border-color:#55436F;background:#292337;color:#D8C2FF}
