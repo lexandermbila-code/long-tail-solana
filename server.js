@@ -744,6 +744,69 @@ app.post("/api/research/report", express.json({limit:"8kb"}), async (req,res) =>
 });
 
 
+/* Launchpad Survival Leaderboard: only pools with a valid baseline and a saved post-milestone observation are measured. */
+app.get("/api/solana/survival-leaderboard", async (_req,res) => {
+  if (!db) return res.status(503).json({error:"Survival tracking database is not connected yet."});
+  try {
+    const result=await db.query(`
+      WITH milestones AS (
+        SELECT '7D'::text AS label,INTERVAL '7 days' AS age,1 AS sort_order
+        UNION ALL SELECT '30D',INTERVAL '30 days',2
+      ), cohort AS (
+        SELECT COALESCE(r.dex_id,'Unknown DEX') AS dex_id,m.label,m.age,m.sort_order,
+          r.pool_address,r.initial_liquidity_usd,s.reserve_in_usd
+        FROM milestones m
+        CROSS JOIN solana_pool_registry r
+        LEFT JOIN LATERAL (
+          SELECT reserve_in_usd
+          FROM solana_pool_snapshots
+          WHERE pool_address=r.pool_address
+            AND observed_at>=COALESCE(r.baseline_observed_at,r.first_seen_at)+m.age
+          ORDER BY observed_at ASC LIMIT 1
+        ) s ON TRUE
+        WHERE r.initial_liquidity_usd>0
+          AND COALESCE(r.baseline_observed_at,r.first_seen_at)+m.age<=NOW()
+      ), grouped AS (
+        SELECT dex_id,label,sort_order,
+          COUNT(*)::int AS eligible,
+          COUNT(*) FILTER(WHERE reserve_in_usd IS NOT NULL)::int AS measured,
+          COUNT(*) FILTER(WHERE reserve_in_usd>=initial_liquidity_usd)::int AS retained_or_grown,
+          percentile_cont(.5) WITHIN GROUP(
+            ORDER BY (reserve_in_usd/NULLIF(initial_liquidity_usd,0)*100)::double precision
+          ) FILTER(WHERE reserve_in_usd IS NOT NULL) AS median_retention
+        FROM cohort GROUP BY dex_id,label,sort_order
+      ), scored AS (
+        SELECT *,CASE WHEN measured>0 THEN ROUND(retained_or_grown::numeric/measured*100,1) END AS survival_rate
+        FROM grouped
+      ), ranked AS (
+        SELECT *,CASE WHEN measured>=5 THEN RANK() OVER(
+          PARTITION BY label ORDER BY survival_rate DESC NULLS LAST,median_retention DESC NULLS LAST
+        )::int END AS rank
+        FROM scored
+      )
+      SELECT dex_id,label,sort_order,eligible,measured,retained_or_grown,
+        survival_rate,median_retention,rank,
+        CASE WHEN measured>=5 THEN 'established' WHEN measured>0 THEN 'provisional' ELSE 'awaiting' END AS sample_status
+      FROM ranked ORDER BY sort_order,rank NULLS LAST,measured DESC,dex_id
+    `);
+    res.setHeader("Cache-Control","no-store");
+    res.json({
+      rankings:result.rows.map(r=>({...r,
+        eligible:Number(r.eligible),measured:Number(r.measured),retained_or_grown:Number(r.retained_or_grown),
+        survival_rate:r.survival_rate==null?null:Number(r.survival_rate),
+        median_retention:r.median_retention==null?null:Number(r.median_retention),
+        rank:r.rank==null?null:Number(r.rank)
+      })),
+      minimumSampleForRank:5,
+      generatedAt:new Date().toISOString(),
+      methodology:"For each 7-day and 30-day milestone, eligible pools must have a positive first-observed liquidity baseline and have reached the milestone. Measured pools must also have a saved snapshot at or after that milestone. Survival rate is the share of measured pools whose observed liquidity is at least their baseline; median retention is the median observed liquidity divided by baseline. Ranks are assigned only when a DEX has at least five measured pools. Smaller samples are labelled provisional and excluded from ranked positions. These are tracked observations, not a causal assessment of DEX performance."
+    });
+  } catch(error) {
+    console.error("Survival leaderboard query failed:",error.message);
+    res.status(500).json({error:"Could not calculate DEX survival rankings."});
+  }
+});
+
 /* Liquidity Shock Detector: compare consecutive positive saved observations; never label these as live changes. */
 async function readLiquidityShocks(thresholdPct=20, days=30, minLiquidity=1000) {
   if (!db) throw new Error("Research database is not connected.");
