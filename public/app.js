@@ -257,7 +257,7 @@ async function loadLiquidityShocks(){
  const threshold=$("shock-threshold"),period=$("shock-period"),floor=$("shock-min-liquidity");if(!threshold||!period||!floor)return;
  $("shock-table").innerHTML='<tr><td colspan="7" class="table-loading">Analysing saved observations…</td></tr>';
  try{const params=new URLSearchParams({threshold:threshold.value,period:period.value,minLiquidity:floor.value});renderLiquidityShocks(await api("/api/solana/liquidity-shocks?"+params.toString()));}
- catch(error){const msg=String(error.message).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));$("shock-table").innerHTML='<tr><td colspan="6" class="table-loading">'+msg+'</td></tr>';}
+ catch(error){const msg=String(error.message).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));$("shock-table").innerHTML='<tr><td colspan="7" class="table-loading">'+msg+'</td></tr>';}
 }
 $("shock-threshold")?.addEventListener("change",loadLiquidityShocks);
 $("shock-period")?.addEventListener("change",loadLiquidityShocks);
