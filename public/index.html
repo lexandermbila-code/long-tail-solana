@@ -155,6 +155,15 @@
 
       <section class="section-block report-section" id="reports">
         <div class="section-heading"><div><div class="eyebrow">RESEARCH WORKSPACE</div><h2>Research report generator</h2><p>Build a reproducible report from saved Solana pool observations. Filter by DEX, pool and reporting period.</p></div><span class="section-index">04 / REPORT</span></div>
+        <div class="export-center" aria-label="Research insights export center">
+          <div class="export-center-heading"><div><span class="eyebrow">YOUR RESEARCH, READY TO USE</span><h3>Research insights export center</h3><p>Download the complete tracked-pool dataset or export the report you just generated.</p></div><span class="export-center-tag">DATA EXPORTS</span></div>
+          <div class="export-center-grid">
+            <article class="export-option"><span class="export-option-icon">▦</span><div><strong>Full pool dataset</strong><p>All tracked pools, baseline liquidity, saved observations and 24H–30D retention fields.</p></div><button type="button" id="export-full-dataset">Download CSV ↗</button></article>
+            <article class="export-option"><span class="export-option-icon">▤</span><div><strong>Research summary & data</strong><p>Export the latest generated report as a readable summary or structured JSON.</p></div><div class="export-option-actions"><button type="button" id="export-summary" disabled>Summary TXT</button><button type="button" id="export-json" disabled>Report JSON</button></div></article>
+            <article class="export-option"><span class="export-option-icon">↗</span><div><strong>Share or print report</strong><p>Create a public report link or print the latest report to PDF.</p></div><div class="export-option-actions"><button type="button" id="export-share" disabled>Share link</button><button type="button" id="export-print" disabled>Print / PDF</button></div></article>
+          </div>
+          <p class="export-center-footnote">Generate a report below to enable summary, JSON, share and PDF exports. CSV data reflects saved observations, not live market quotes.</p>
+        </div>
         <form id="research-report-form" class="report-controls">
           <label><span>DEX</span><select id="report-dex"><option value="">All DEXs</option></select></label>
           <label class="report-pool-field"><span>POOL</span><select id="report-pool"><option value="">All tracked pools</option></select></label>
