@@ -9,7 +9,11 @@ It combines CoinGecko global market benchmarks with Solana on-chain DEX pool dis
 - Global market capitalization, 24-hour volume and Bitcoin dominance.
 - SOL price and 24-hour movement.
 - Market-watch table with prices, market caps and 7-day sparklines.
-- Live Solana mainnet telemetry (slot, block height, epoch progress and recent average TPS) queried through Solana JSON-RPC.\n- Trending Solana liquidity pools with price, 24-hour volume and liquidity.\n- New-pool registry with periodic liquidity snapshots and 7-day/30-day retention measurement as cohorts mature.
+- Live Solana mainnet telemetry (slot, block height, epoch progress and recent average TPS) queried through Solana JSON-RPC.\n- Trending Solana liquidity pools with price, 24-hour volume and liquidity.\n- New-pool registry with six-hour-per-pool liquidity snapshots while the service is awake.
+- Liquidity survival cohorts at 24 hours, 48 hours, 7 days and 30 days, measured from each pool's first valid positive-liquidity baseline.
+- DEX-level median retention comparisons with measured-versus-eligible sample counts.
+- Searchable, filterable pool research table and downloadable full-registry CSV dataset.
+- Collector status showing snapshot coverage, due pools, retry backoff and refresh errors.
 - Pool search by token, symbol or pool address.
 - Server-side CoinGecko requests, API-key protection and a 60-second in-memory cache.
 
@@ -53,7 +57,9 @@ The default base URL and authentication header are configured for a paid/Analyst
 
 - `GET /api/health` — server and key-configuration status (does not expose the key).
 - `GET /api/overview` — global market data and coin markets.
-- `GET /api/solana/network` — read-only Solana mainnet slot, block height, epoch progress and recent performance samples.\n- `GET /api/solana/trending-pools` — trending Solana pools.\n- `GET /api/solana/new-pools` — collect the latest new pools and record snapshots when PostgreSQL is configured.\n- `GET /api/solana/survival` — tracked pool cohorts and observed liquidity retention.
+- `GET /api/solana/network` — read-only Solana mainnet slot, block height, epoch progress and recent performance samples.\n- `GET /api/solana/trending-pools` — trending Solana pools.\n- `GET /api/solana/new-pools` — collect the latest new pools and record snapshots when PostgreSQL is configured.\n- `GET /api/solana/survival` — tracked pool cohorts, pool-level milestones and DEX comparisons.
+- `GET /api/solana/survival.csv` — full tracked-pool research export with milestone observations and retention percentages.
+- `GET /api/solana/collector-status` — collection coverage, due queue, retry state and latest snapshot time.
 - `GET /api/solana/pools?q=...` — search Solana pools.
 
 ## Deploy on Render
@@ -69,9 +75,13 @@ Create a Node web service connected to this repository:
 
 Market and on-chain data provided by [CoinGecko](https://www.coingecko.com/en/api). On-chain pool discovery is powered by CoinGecko's GeckoTerminal data.
 
+## Liquidity-survival methodology
+
+The registry preserves when a pool was first discovered (`first_seen_at`) separately from when its first valid positive-liquidity baseline was observed (`baseline_observed_at`). Retention milestones are measured from that baseline timestamp, not from discovery time. For each milestone, the calculation uses the first saved snapshot at or after the milestone. Pools without a valid positive baseline are not included in retention medians until a baseline is available. Snapshot collection is scheduled every 15 minutes while the web service is running, but each pool is refreshed no more than once every six hours. Render's free service may suspend during inactivity, so this schedule does not guarantee continuous collection. No pre-tracking liquidity history is inferred.
+
 ## Solana integration
 
-The app now includes a read-only integration with Solana mainnet-beta JSON-RPC for live slot, block-height, epoch and recent performance telemetry. It does not connect wallets, sign transactions or submit on-chain actions.
+The app includes a read-only integration with Solana mainnet-beta JSON-RPC for live slot, block-height, epoch and recent performance telemetry. It does not connect wallets, sign transactions or submit on-chain actions. Pool discovery and pool-liquidity observations are supplied by CoinGecko/GeckoTerminal; the Solana RPC panel is a separate direct mainnet telemetry integration.
 
 ## Hackathon submission checklist
 
