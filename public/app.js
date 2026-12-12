@@ -289,7 +289,42 @@ async function loadSurvivalLeaderboard(){
 async function loadSurvival() {
   try { renderSurvival(await api("/api/solana/survival")); }
   catch (error) { $("survival-table").innerHTML = `<tr><td colspan="11" class="table-loading">${error.message}</td></tr>`; }
-  await Promise.all([loadLiquidityShocks(),loadSurvivalLeaderboard()]);
+  await Promise.all([loadLiquidityShocks(),loadSurvivalLeaderboard(),loadDataConfidence()]);
+}
+
+function renderDataConfidence(data) {
+  const total=Number(data.tracked_pools||0);
+  const fresh=Number(data.fresh_12h||0);
+  const aging=Math.max(0,Number(data.observed_24h||0)-fresh);
+  const stale=Number(data.stale_or_unobserved_24h||0);
+  const repeat=Number(data.pools_with_repeat_observations||0);
+  const baselines=Number(data.valid_baselines||0);
+  const pct=n=>total?((n/total)*100).toFixed(1)+"%":"0.0%";
+  const metrics=[
+    ["FRESH WITHIN 12H",pct(fresh),fresh.toLocaleString()+" pools"],
+    ["REPEAT OBSERVATIONS",pct(repeat),repeat.toLocaleString()+" pools · 2+ snapshots"],
+    ["VALID BASELINES",pct(baselines),baselines.toLocaleString()+" pools"],
+    ["STALE / UNOBSERVED",pct(stale),stale.toLocaleString()+" pools"]
+  ];
+  $("confidence-metrics").innerHTML=metrics.map(([label,value,note])=>'<article><span>'+label+'</span><strong>'+value+'</strong><small>'+note+'</small></article>').join("");
+  const latest=data.latest_snapshot_at?new Date(data.latest_snapshot_at).toLocaleString():"No saved snapshots";
+  const attempt=data.latest_refresh_attempt_at?new Date(data.latest_refresh_attempt_at).toLocaleString():"No refresh attempt recorded";
+  $("confidence-updated").textContent="UPDATED "+new Date(data.generatedAt||Date.now()).toLocaleTimeString();
+  $("confidence-detail").textContent=
+    total.toLocaleString()+" tracked pools · "+Number(data.total_snapshots||0).toLocaleString()+" saved snapshots · "+
+    aging.toLocaleString()+" aging (12–24h) · "+Number(data.pools_with_refresh_errors||0).toLocaleString()+
+    " pools with refresh errors. Latest snapshot: "+latest+". Latest refresh attempt: "+attempt+
+    ". Mature enough for 7D: "+Number(data.eligible_7d||0).toLocaleString()+
+    " · mature enough for 30D: "+Number(data.eligible_30d||0).toLocaleString()+".";
+}
+async function loadDataConfidence() {
+  try { renderDataConfidence(await api("/api/solana/data-confidence")); }
+  catch(error) {
+    const target=$("confidence-detail");
+    if(target) target.textContent="Data confidence is temporarily unavailable: "+error.message;
+    const stamp=$("confidence-updated");
+    if(stamp) stamp.textContent="UNAVAILABLE";
+  }
 }
 
 function renderCollectorStatus(data) {
@@ -351,7 +386,7 @@ async function loadPools(path = "/api/solana/trending-pools") {
   }
 }
 $("refresh-btn").addEventListener("click", async () => { await Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork(), loadCollectorStatus()]);
-setInterval(loadCollectorStatus, 60_000); toast("Market data refreshed"); });
+setInterval(loadCollectorStatus, 60_000); loadDataConfidence(); toast("Market data refreshed"); });
 $("pool-search").addEventListener("submit", async (event) => {
   event.preventDefault();
   const query = $("pool-query").value.trim();
@@ -380,7 +415,7 @@ $("survival-table").addEventListener("click", async (event) => {
 });
 ["research-query","research-dex","research-min-liquidity","research-sort"].forEach(id => $(id).addEventListener(id === "research-query" ? "input" : "change", renderResearchTable));
 $("research-reset").addEventListener("click", () => { $("research-query").value=""; $("research-dex").value=""; $("research-min-liquidity").value="0"; $("research-sort").value="newest"; renderResearchTable(); });
-Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork()]);
+Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork(), loadCollectorStatus(), loadDataConfidence()]);
 
 
 

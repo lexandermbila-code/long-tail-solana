@@ -17,6 +17,7 @@ It combines CoinGecko global market benchmarks with Solana DEX pool discovery an
 - DEX-level median retention comparisons with measured-versus-eligible sample counts.
 - Searchable, filterable pool research table and downloadable full-registry CSV dataset.
 - Collector status showing snapshot coverage, due pools, retry backoff and refresh errors.
+- Data Confidence & Coverage panel for snapshot freshness, repeated-observation coverage, valid baselines, refresh errors and 7D/30D cohort maturity.
 - Pool search by token, symbol or pool address.
 - Server-side CoinGecko requests, API-key protection and a 60-second in-memory cache.
 
@@ -63,6 +64,7 @@ The default base URL and authentication header are configured for a paid/Analyst
 - `GET /api/solana/network` — read-only Solana mainnet slot, block height, epoch progress and recent performance samples.\n- `GET /api/solana/trending-pools` — trending Solana pools.\n- `GET /api/solana/new-pools` — collect the latest new pools and record snapshots when PostgreSQL is configured.\n- `GET /api/solana/survival` — tracked pool cohorts, pool-level milestones and DEX comparisons.
 - `GET /api/solana/survival.csv` — full tracked-pool research export with milestone observations and retention percentages.
 - `GET /api/solana/collector-status` — collection coverage, due queue, retry state and latest snapshot time.
+- `GET /api/solana/data-confidence` — freshness bands, repeat-observation coverage, valid baselines, refresh errors and cohort maturity.
 - `GET /api/solana/pools?q=...` — search Solana pools.
 
 ## Deploy on Render
@@ -94,3 +96,8 @@ The app includes a read-only integration with Solana mainnet-beta JSON-RPC for l
 - [ ] Record a demo video (maximum 3 minutes, per track instructions).
 - [ ] Make the repository public before submission.
 - [ ] Verify the README, environment setup and CoinGecko attribution.
+
+
+## Data confidence and coverage
+
+The Data Confidence & Coverage endpoint describes the state of the saved research dataset rather than assigning a financial or predictive score. Freshness is measured from each pool's latest saved snapshot: fresh means within 12 hours, aging means 12–24 hours, and stale or unobserved means older than 24 hours or no snapshot. Repeat-observation coverage counts pools with at least two saved snapshots. Cohort maturity counts pools whose positive-liquidity baseline is old enough to qualify for a 7-day or 30-day checkpoint; it does not imply that the checkpoint has already been measured. These thresholds are descriptive and should be read alongside the six-hour per-pool collection interval and possible free-service sleep periods.
