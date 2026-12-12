@@ -703,7 +703,7 @@ app.post("/api/research/report", express.json({limit:"8kb"}), async (req,res) =>
             AND ($3::int IS NULL OR s.observed_at>=NOW()-($3::int*INTERVAL '1 day'))
         )
         SELECT * FROM pool_stats CROSS JOIN snapshot_stats`,params),
-      db.query(`SELECT date_trunc('day',s.observed_at) day,
+      db.query(`SELECT date_trunc('day',s.observed_at) AS observation_date,
         percentile_cont(.5) WITHIN GROUP(ORDER BY s.reserve_in_usd) median_liquidity,
         COUNT(*)::int observations
         FROM solana_pool_snapshots s JOIN solana_pool_registry r ON r.pool_address=s.pool_address
