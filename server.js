@@ -656,6 +656,74 @@ app.get("/api/solana/new-pools", async (_req,res) => {
   }
 });
 
+
+/* Radar Analyst: explain and analyse only figures actually present in the research database. */
+app.post("/api/radar/analyze", express.json({limit:"8kb"}), async (req,res) => {
+  if (!db) return res.status(503).json({error:"The research database is not connected yet."});
+  const question=String(req.body?.question || "").trim().slice(0,500);
+  if (!question) return res.status(400).json({error:"Ask a question about the dashboard or its pool data."});
+  try {
+    const [summary,cohorts,dex,pools,latest] = await Promise.all([
+      db.query(`SELECT COUNT(*)::int AS tracked,
+        COUNT(*) FILTER (WHERE initial_liquidity_usd>0)::int AS baselined,
+        COUNT(*) FILTER (WHERE last_seen_at>=NOW()-INTERVAL '24 hours')::int AS seen_24h
+        FROM solana_pool_registry`),
+      db.query(`WITH m AS (SELECT '24H' label,INTERVAL '24 hours' age UNION ALL SELECT '48H',INTERVAL '48 hours' UNION ALL SELECT '7D',INTERVAL '7 days' UNION ALL SELECT '30D',INTERVAL '30 days'),
+        c AS (SELECT m.label,m.age,r.first_seen_at,r.baseline_observed_at,r.initial_liquidity_usd,s.reserve_in_usd
+        FROM m CROSS JOIN solana_pool_registry r LEFT JOIN LATERAL
+        (SELECT reserve_in_usd FROM solana_pool_snapshots WHERE pool_address=r.pool_address AND observed_at>=COALESCE(r.baseline_observed_at,r.first_seen_at)+m.age ORDER BY observed_at LIMIT 1) s ON TRUE)
+        SELECT label,COUNT(*) FILTER(WHERE COALESCE(baseline_observed_at,first_seen_at)+age<=NOW())::int eligible,
+        COUNT(*) FILTER(WHERE COALESCE(baseline_observed_at,first_seen_at)+age<=NOW() AND initial_liquidity_usd>0 AND reserve_in_usd IS NOT NULL)::int measured,
+        percentile_cont(.5) WITHIN GROUP(ORDER BY reserve_in_usd/NULLIF(initial_liquidity_usd,0)*100)
+        FILTER(WHERE COALESCE(baseline_observed_at,first_seen_at)+age<=NOW() AND initial_liquidity_usd>0 AND reserve_in_usd IS NOT NULL) median
+        FROM c GROUP BY label,age ORDER BY age`),
+      db.query(`WITH m AS (SELECT '24H' label,INTERVAL '24 hours' age UNION ALL SELECT '48H',INTERVAL '48 hours' UNION ALL SELECT '7D',INTERVAL '7 days' UNION ALL SELECT '30D',INTERVAL '30 days'),
+        c AS (SELECT COALESCE(r.dex_id,'Unknown DEX') dex,m.label,m.age,r.baseline_observed_at,r.first_seen_at,r.initial_liquidity_usd,s.reserve_in_usd
+        FROM m CROSS JOIN solana_pool_registry r LEFT JOIN LATERAL
+        (SELECT reserve_in_usd FROM solana_pool_snapshots WHERE pool_address=r.pool_address AND observed_at>=COALESCE(r.baseline_observed_at,r.first_seen_at)+m.age ORDER BY observed_at LIMIT 1) s ON TRUE)
+        SELECT dex,label,COUNT(*) FILTER(WHERE COALESCE(baseline_observed_at,first_seen_at)+age<=NOW() AND initial_liquidity_usd>0 AND reserve_in_usd IS NOT NULL)::int measured,
+        percentile_cont(.5) WITHIN GROUP(ORDER BY reserve_in_usd/NULLIF(initial_liquidity_usd,0)*100)
+        FILTER(WHERE COALESCE(baseline_observed_at,first_seen_at)+age<=NOW() AND initial_liquidity_usd>0 AND reserve_in_usd IS NOT NULL) median
+        FROM c GROUP BY dex,label ORDER BY dex,label`),
+      db.query(`SELECT pool_name,base_token_symbol,dex_id,pool_address,initial_liquidity_usd,last_liquidity_usd,
+        CASE WHEN initial_liquidity_usd>0 THEN ROUND((last_liquidity_usd/initial_liquidity_usd*100)::numeric,1) END current_ratio,
+        (SELECT COUNT(*)::int FROM solana_pool_snapshots s WHERE s.pool_address=r.pool_address) snapshots,last_seen_at
+        FROM solana_pool_registry r WHERE last_liquidity_usd IS NOT NULL ORDER BY last_liquidity_usd DESC NULLS LAST LIMIT 100`),
+      db.query("SELECT MAX(observed_at) latest_snapshot FROM solana_pool_snapshots")
+    ]);
+    const s=summary.rows[0], c=cohorts.rows, d=dex.rows, p=pools.rows;
+    const lower=question.toLowerCase();
+    const fmt=n=>n==null?"not available":"$"+Number(n).toLocaleString("en-US",{maximumFractionDigits:0});
+    const pct=n=>n==null?"not available":Number(n).toFixed(1)+"%";
+    let answer="",facts=[];
+    const milestone=lower.includes("30")?"30D":lower.includes("7")?"7D":lower.includes("48")?"48H":"24H";
+    if(/dex|exchange|compare/.test(lower)){
+      const rows=d.filter(x=>x.label===milestone&&x.median!=null).sort((a,b)=>Number(b.median)-Number(a.median));
+      answer=rows.length?`For the ${milestone} checkpoint, ${rows[0].dex} has the highest median observed retention in this dataset at ${pct(rows[0].median)} (${rows[0].measured} measured pools). This is a descriptive comparison, not evidence that the exchange caused the result.`:`There are not enough measured pool observations for a ${milestone} DEX comparison yet.`;
+      facts=rows.slice(0,5).map(x=>({label:x.dex,value:pct(x.median),detail:x.measured+" measured pools"}));
+    } else if(/pool|highest|largest|liquid/.test(lower)&&!/retention|surviv|cohort/.test(lower)){
+      const top=p.slice(0,5);
+      answer=top.length?`These are the five highest last-observed liquidity values in the tracked registry. They are saved observations, not guaranteed live quotes or executable depth.`:"No pool liquidity observations are available yet.";
+      facts=top.map(x=>({label:(x.base_token_symbol||x.pool_name||"Pool")+" · "+(x.dex_id||"Unknown DEX"),value:fmt(x.last_liquidity_usd),detail:"Last observed "+new Date(x.last_seen_at).toLocaleString()}));
+    } else if(/surviv|retention|cohort|24h|48h|7d|30d/.test(lower)){
+      const row=c.find(x=>x.label===milestone);
+      answer=row&&Number(row.measured)>0?`At ${milestone}, the cohort median is ${pct(row.median)} across ${row.measured} measured pools out of ${row.eligible} eligible pools. The median compares each pool's first valid positive-liquidity baseline with its first saved snapshot at or after that milestone.`:`The ${milestone} cohort does not have measured observations yet. Pools need to reach the checkpoint and have a saved post-checkpoint snapshot before they can contribute.`;
+      facts=c.map(x=>({label:x.label,value:pct(x.median),detail:x.measured+" measured / "+x.eligible+" eligible"}));
+    } else if(/risk|warning|safe|recommend|buy|sell|invest/.test(lower)){
+      answer="I can't determine whether a token or pool is safe or recommend buying or selling it. I can help inspect observable research signals: last-observed liquidity, snapshot coverage, retention milestones and the age of the latest observation. These indicators do not establish contract safety or future performance.";
+      facts=[{label:"Tracked pools",value:Number(s.tracked).toLocaleString(),detail:"In the research registry"},{label:"Pools with valid baselines",value:Number(s.baselined).toLocaleString(),detail:"Eligible to build retention history"}];
+    } else {
+      answer=`Longtail Radar currently tracks ${Number(s.tracked).toLocaleString()} pools, including ${Number(s.baselined).toLocaleString()} with a valid positive-liquidity baseline. ${Number(s.seen_24h).toLocaleString()} were seen in the last 24 hours. Ask me about liquidity retention, a 24H/48H/7D/30D cohort, DEX comparisons or the largest last-observed pool liquidity values.`;
+      facts=[{label:"Tracked pools",value:Number(s.tracked).toLocaleString(),detail:"Research registry"},{label:"Valid baselines",value:Number(s.baselined).toLocaleString(),detail:"Pools with positive baseline liquidity"},{label:"Seen in 24 hours",value:Number(s.seen_24h).toLocaleString(),detail:"Recently observed"}];
+    }
+    res.setHeader("Cache-Control","no-store");
+    res.json({answer,facts,updatedAt:new Date().toISOString(),latestSnapshotAt:latest.rows[0].latest_snapshot,source:"Longtail Radar research database",mode:"data-grounded"});
+  } catch(error) {
+    console.error("Radar analysis failed:",error.message);
+    res.status(500).json({error:"Radar Analyst could not read the research data right now."});
+  }
+});
+
 app.get("/health",(_req,res) => res.status(200).json({status:"ok"}));
 
 app.get("*",(_req,res) => res.sendFile(path.join(__dirname,"public","index.html")));
