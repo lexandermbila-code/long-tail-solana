@@ -387,6 +387,36 @@ app.get("/api/solana/survival", async (_req,res) => {
 });
 
 
+
+app.get("/api/solana/watchlist", async (req,res) => {
+  if (!db) return res.status(503).json({error:"Research database is not connected."});
+  const addresses=String(req.query.addresses||"").split(",").map(v=>v.trim()).filter(Boolean);
+  if (!addresses.length) return res.json({pools:[],updatedAt:new Date().toISOString()});
+  if (addresses.length>25 || addresses.some(v=>v.length>160)) return res.status(400).json({error:"Watchlist supports up to 25 valid pool addresses."});
+  try {
+    const result=await db.query(`
+      SELECT r.pool_address,r.pool_name,r.dex_id,r.base_token_symbol,r.base_token_image_url,
+        r.initial_liquidity_usd,r.last_liquidity_usd,r.last_seen_at,
+        COALESCE((
+          SELECT json_agg(json_build_object('observed_at',h.observed_at,'liquidity_usd',h.reserve_in_usd)
+            ORDER BY h.observed_at ASC)
+          FROM (
+            SELECT observed_at,reserve_in_usd FROM solana_pool_snapshots
+            WHERE pool_address=r.pool_address ORDER BY observed_at DESC LIMIT 30
+          ) h
+        ),'[]'::json) AS history
+      FROM solana_pool_registry r
+      WHERE r.pool_address=ANY($1::text[])
+      ORDER BY r.last_seen_at DESC
+    `,[addresses]);
+    res.setHeader("Cache-Control","no-store");
+    res.json({pools:result.rows,updatedAt:new Date().toISOString()});
+  } catch(error) {
+    console.error("Watchlist query failed:",error.message);
+    res.status(500).json({error:"Could not load saved pool observations."});
+  }
+});
+
 app.get("/api/solana/survival.csv", async (_req,res) => {
   if (!db) return res.status(503).json({error:"Survival tracking database is not connected yet."});
   try {
