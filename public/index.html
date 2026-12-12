@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("longtail-theme")==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -32,7 +33,7 @@
       <header class="topbar">
         <div class="mobile-brand"><span class="brand-mark">L</span> LONGTAIL RADAR</div>
         <div class="breadcrumb">MARKETS <span>/</span> OVERVIEW</div>
-        <div class="top-actions"><span class="live-dot"></span><span id="last-updated">Connecting to market data</span><button id="refresh-btn" class="refresh-btn" title="Refresh data">↻ <span>Refresh</span></button></div>
+        <div class="top-actions"><span class="live-dot"></span><span id="last-updated">Connecting to market data</span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark</span></button><button id="refresh-btn" class="refresh-btn" title="Refresh data">↻ <span>Refresh</span></button></div>
       </header>
 
       <section class="hero" id="overview">
