@@ -1,6 +1,7 @@
 const express = require("express");
 const path = require("path");
 const { Pool } = require("pg");
+const crypto = require("crypto");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -590,6 +591,34 @@ async function collectNewPools() {
     poolCollectionInProgress = false;
   }
 }
+
+app.post("/api/solana/collector/run", async (req,res) => {
+  const expected = process.env.COLLECTOR_TOKEN || "";
+  const authorization = req.get("authorization") || "";
+  const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  const expectedBuffer = Buffer.from(expected);
+  const suppliedBuffer = Buffer.from(supplied);
+  const authorized = expectedBuffer.length > 0 &&
+    suppliedBuffer.length === expectedBuffer.length &&
+    crypto.timingSafeEqual(suppliedBuffer,expectedBuffer);
+  if (!authorized) return res.status(401).json({error:"Unauthorized collector request."});
+  if (!db) return res.status(503).json({error:"Collection database is not connected."});
+  try {
+    const result = await collectNewPools();
+    res.json({
+      skipped:Boolean(result.skipped),
+      reason:result.reason || null,
+      newPools:result.count || 0,
+      refreshed:result.refreshed || 0,
+      attempted:result.refreshAttempted || 0,
+      failed:result.refreshFailed || 0,
+      updatedAt:result.updatedAt || new Date().toISOString()
+    });
+  } catch (error) {
+    console.error("Scheduled collector request failed:",error.message,error.detail || "");
+    res.status(error.status || 502).json({error:"Scheduled collection failed."});
+  }
+});
 
 app.get("/api/solana/collector-status", async (_req,res) => {
   try {
