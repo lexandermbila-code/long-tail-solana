@@ -745,7 +745,7 @@ app.post("/api/research/report", express.json({limit:"8kb"}), async (req,res) =>
 
 
 /* Liquidity Shock Detector: compare consecutive positive saved observations; never label these as live changes. */
-async function readLiquidityShocks(thresholdPct=20, days=30) {
+async function readLiquidityShocks(thresholdPct=20, days=30, minLiquidity=1000) {
   if (!db) throw new Error("Research database is not connected.");
   const cutoff=days==null?null:new Date(Date.now()-days*86400000).toISOString();
   const result=await db.query(`
@@ -764,19 +764,21 @@ async function readLiquidityShocks(thresholdPct=20, days=30) {
       COUNT(*) FILTER(WHERE c.change_pct<0) OVER()::int AS drop_count,
       COUNT(*) FILTER(WHERE c.change_pct>0) OVER()::int AS recovery_count
     FROM changes c JOIN solana_pool_registry r ON r.pool_address=c.pool_address
-    WHERE ABS(c.change_pct)>=$1 AND ($2::timestamptz IS NULL OR c.observed_at>=$2::timestamptz)
+    WHERE ABS(c.change_pct)>=$1 AND c.previous_liquidity_usd >= $3
+      AND ($2::timestamptz IS NULL OR c.observed_at>=$2::timestamptz)
     ORDER BY c.observed_at DESC,ABS(c.change_pct) DESC LIMIT 100
-  `,[thresholdPct,cutoff]);
+  `,[thresholdPct,cutoff,minLiquidity]);
   const first=result.rows[0];
-  return {thresholdPct,periodDays:days,totalEvents:first?.event_count||0,drops:first?.drop_count||0,recoveries:first?.recovery_count||0,events:result.rows};
+  return {thresholdPct,periodDays:days,minLiquidity,totalEvents:first?.event_count||0,drops:first?.drop_count||0,recoveries:first?.recovery_count||0,events:result.rows};
 }
 app.get("/api/solana/liquidity-shocks",async(req,res)=>{
   if(!db)return res.status(503).json({error:"The research database is not connected yet."});
   const raw=Number(req.query.threshold||20),threshold=Number.isFinite(raw)?Math.min(90,Math.max(10,raw)):20;
+  const floorRaw=Number(req.query.minLiquidity||1000),minLiquidity=Number.isFinite(floorRaw)?Math.min(1000000,Math.max(0,floorRaw)):1000;
   const period=String(req.query.period||"30"),daysMap={"7":7,"30":30,"90":90,"all":null};
   if(!(period in daysMap))return res.status(400).json({error:"Choose a valid observation period."});
   try{
-    const data=await readLiquidityShocks(threshold,daysMap[period]);
+    const data=await readLiquidityShocks(threshold,daysMap[period],minLiquidity);
     res.setHeader("Cache-Control","no-store");
     res.json({...data,generatedAt:new Date().toISOString(),methodology:"A shock is a change of at least the selected percentage between two consecutive saved positive-liquidity snapshots for the same pool. The event timestamp is the later snapshot. These are periodic observations, not real-time alerts; gaps between observations can hide intervening movements."});
   }catch(error){console.error("Liquidity shock analysis failed:",error.message);res.status(500).json({error:"Could not calculate liquidity changes from saved observations."});}
@@ -823,7 +825,7 @@ app.post("/api/radar/analyze", express.json({limit:"8kb"}), async (req,res) => {
     let answer="",facts=[];
     const milestone=lower.includes("30")?"30D":lower.includes("7")?"7D":lower.includes("48")?"48H":"24H";
     if(/liquidity shock|liquidity drop|liquidity change|large liquidity move|sharp drop|recovery/.test(lower)){
-      const shockData=await readLiquidityShocks(20,30),examples=shockData.events.slice(0,5);
+      const shockData=await readLiquidityShocks(20,30,1000),examples=shockData.events.slice(0,5);
       answer=shockData.totalEvents?`I found ${shockData.totalEvents} observation-to-observation liquidity changes of at least 20% in the last 30 days: ${shockData.drops} drops and ${shockData.recoveries} recoveries. The examples below are recent saved observations, not real-time alerts.`:"No changes of at least 20% were found between consecutive positive-liquidity snapshots in the last 30 days. Movements between collection times may still have occurred.";
       facts=examples.map(x=>({label:(x.base_token_symbol||x.pool_name||"Pool")+" · "+(x.dex_id||"Unknown DEX"),value:(Number(x.change_pct)>0?"+":"")+Number(x.change_pct).toFixed(1)+"%",detail:"$"+Number(x.previous_liquidity_usd).toLocaleString("en-US",{maximumFractionDigits:0})+" → $"+Number(x.observed_liquidity_usd).toLocaleString("en-US",{maximumFractionDigits:0})}));
     } else if(/dex|exchange|compare/.test(lower)){
