@@ -137,6 +137,26 @@
   </div>
 
 
+  <aside id="radar-ai" class="radar-ai" aria-label="Radar AI analyst">
+    <section id="radar-ai-panel" class="radar-ai-panel" hidden>
+      <header class="radar-ai-head"><div class="radar-ai-mark">◎</div><div><strong>Radar AI</strong><small>Research assistant · data-grounded</small></div><button id="radar-ai-close" type="button" aria-label="Close Radar AI">×</button></header>
+      <div class="radar-ai-tabs"><button class="active" data-ai-tab="chat">Ask & explain</button><button data-ai-tab="analysis">Analyse data</button></div>
+      <div id="radar-ai-chat" class="radar-ai-content">
+        <div class="radar-ai-welcome"><span class="eyebrow">YOUR RESEARCH COPILOT</span><h3>What would you like to understand?</h3><p>Ask about tracked pools, liquidity retention, DEX comparisons or how to read the dashboard. Answers use saved research data.</p></div>
+        <div class="radar-ai-suggestions"><button data-ai-question="Explain liquidity retention in simple terms">Explain retention</button><button data-ai-question="Compare DEXs by 7D retention">Compare DEXs</button><button data-ai-question="Show the highest liquidity pools">Highest liquidity pools</button></div>
+        <div id="radar-ai-messages" class="radar-ai-messages" aria-live="polite"></div>
+        <form id="radar-ai-form" class="radar-ai-form"><input id="radar-ai-input" maxlength="500" placeholder="Ask Radar about the data…" autocomplete="off" required><button type="submit" aria-label="Send question">↑</button></form>
+      </div>
+      <div id="radar-ai-analysis" class="radar-ai-content" hidden>
+        <div class="radar-ai-welcome"><span class="eyebrow">RESEARCH TOOLS</span><h3>Run a quick analysis</h3><p>Generate an on-demand readout from the tracked pool database.</p></div>
+        <div class="radar-ai-analysis-actions"><button data-ai-question="Give me an overview of the tracked pool dataset">Dataset overview <span>↗</span></button><button data-ai-question="Compare DEXs by 7D retention">DEX retention comparison <span>↗</span></button><button data-ai-question="Show the highest liquidity pools">Top observed liquidity <span>↗</span></button><button data-ai-question="Analyse the 30D liquidity retention cohort">30-day cohort report <span>↗</span></button><button data-ai-question="What are the risks and limitations in this dataset?">Data quality & limitations <span>↗</span></button></div>
+        <div id="radar-ai-report" class="radar-ai-report"><p>Choose an analysis above to generate a report.</p></div>
+      </div>
+      <div class="radar-ai-disclaimer">Research support only. Observations are not live execution quotes, safety audits or investment recommendations.</div>
+    </section>
+    <button id="radar-ai-toggle" class="radar-ai-toggle" type="button" aria-expanded="false" aria-controls="radar-ai-panel"><span>◎</span><span>Radar AI</span><i></i></button>
+  </aside>
+
   <aside id="radar-guide-widget" class="radar-guide-widget" aria-label="Radar Guide">
     <section id="radar-guide-panel" class="radar-guide-panel" hidden aria-live="polite">
       <header class="radar-guide-header"><span class="radar-guide-avatar">◎</span><div><strong>Radar Guide</strong><small>Your dashboard companion</small></div><button id="radar-guide-close" type="button" aria-label="Close guide">×</button></header>
