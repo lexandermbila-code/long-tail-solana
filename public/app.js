@@ -331,3 +331,58 @@ $("survival-table").addEventListener("click", async (event) => {
 ["research-query","research-dex","research-min-liquidity","research-sort"].forEach(id => $(id).addEventListener(id === "research-query" ? "input" : "change", renderResearchTable));
 $("research-reset").addEventListener("click", () => { $("research-query").value=""; $("research-dex").value=""; $("research-min-liquidity").value="0"; $("research-sort").value="newest"; renderResearchTable(); });
 Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork()]);
+
+
+/* First-visit guided product tour; visitors can skip or replay it any time. */
+(() => {
+  const steps = [
+    {selector:"#overview",title:"Welcome to Longtail Radar",description:"Your starting point for exploring Solana's long-tail markets. The dashboard brings market context, pool discovery and liquidity research together."},
+    {selector:".metrics-grid",title:"Market snapshot",description:"These headline cards summarise the wider crypto market and SOL. Use them as context before exploring individual Solana pools."},
+    {selector:"#network .section-heading",title:"Solana network pulse",description:"Read live mainnet telemetry such as slot, block height, epoch progress and recent average TPS. This is public, read-only network data."},
+    {selector:"#narratives .section-heading",title:"Market narratives",description:"Review notable ecosystem themes and market context. Treat narratives as a starting point for research, not as trading signals."},
+    {selector:"#survival .section-heading",title:"Pool survival study",description:"This is the research core: see how tracked pools' liquidity changes after their first valid baseline, across 24-hour, 48-hour, 7-day and 30-day checkpoints. Results mature as observations accumulate."},
+    {selector:"#pools .section-heading",title:"Discover Solana pools",description:"Browse trending pools or search by token, symbol or pool address. Compare observed price, volume and liquidity, then open a pool on GeckoTerminal for more detail."},
+    {selector:"#markets .section-heading",title:"Market watch",description:"Follow larger crypto assets and their price, daily move, market cap and seven-day trend to understand the broader market around Solana."}
+  ];
+  const root=document.getElementById("product-tour");
+  if(!root)return;
+  const title=document.getElementById("tour-title"),desc=document.getElementById("tour-description");
+  const count=document.getElementById("tour-step-count"),fill=document.getElementById("tour-progress-fill");
+  const back=document.getElementById("tour-back"),next=document.getElementById("tour-next");
+  let current=0,activeTarget=null,started=false;
+  const clearTarget=()=>{if(activeTarget){activeTarget.classList.remove("tour-highlight");activeTarget=null;}};
+  const close=()=>{
+    root.hidden=true;clearTarget();started=false;
+    try{localStorage.setItem("longtail-tour-seen","1");}catch(e){}
+    document.body.style.overflow="";
+  };
+  const show=(index)=>{
+    current=Math.max(0,Math.min(index,steps.length-1));
+    clearTarget();
+    const step=steps[current],target=document.querySelector(step.selector);
+    title.textContent=step.title;desc.textContent=step.description;
+    count.textContent="STEP "+(current+1)+" OF "+steps.length;
+    fill.style.width=((current+1)/steps.length*100)+"%";
+    back.disabled=current===0;
+    next.innerHTML=current===steps.length-1?"Finish <span>✓</span>":'Next <span>→</span>';
+    if(target){
+      activeTarget=target;target.scrollIntoView({behavior:"smooth",block:"center"});
+      target.classList.add("tour-highlight");
+    }
+  };
+  const start=()=>{started=true;root.hidden=false;document.body.style.overflow="hidden";show(0);};
+  document.getElementById("start-tour")?.addEventListener("click",start);
+  document.getElementById("tour-close")?.addEventListener("click",close);
+  document.getElementById("tour-skip")?.addEventListener("click",close);
+  root.querySelector(".tour-backdrop")?.addEventListener("click",close);
+  back.addEventListener("click",()=>{if(current>0)show(current-1);});
+  next.addEventListener("click",()=>{if(current===steps.length-1)close();else show(current+1);});
+  document.addEventListener("keydown",event=>{
+    if(root.hidden)return;
+    if(event.key==="Escape"){close();return;}
+    if(event.key==="ArrowRight"&&current<steps.length-1)show(current+1);
+    if(event.key==="ArrowLeft"&&current>0)show(current-1);
+  });
+  let seen=false;try{seen=localStorage.getItem("longtail-tour-seen")==="1";}catch(e){}
+  if(!seen)setTimeout(start,900);
+})();
