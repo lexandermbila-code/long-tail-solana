@@ -586,3 +586,52 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .tour-card p{font-size:10px}
  .tour-highlight{outline-offset:3px!important}
 }
+
+/* Fix: dark theme was initialized through DOMContentLoaded after the script
+   had already loaded at the end of body. Theme controls now bind immediately. */
+:root[data-theme="dark"] body,:root[data-theme="dark"] .app-shell{background:#101119;color:#F0EFF8}
+:root[data-theme="dark"] .main-content{color:#F0EFF8}
+:root[data-theme="dark"] .topbar{background:transparent}
+:root[data-theme="dark"] .sidebar{color:#F0EFF8}
+:root[data-theme="dark"] .hero-copy,:root[data-theme="dark"] .section-heading p,:root[data-theme="dark"] .guide-copy{color:#B9B5CA}
+:root[data-theme="dark"] .metric-card,:root[data-theme="dark"] .chart-panel,:root[data-theme="dark"] .collector-panel,:root[data-theme="dark"] .narrative-card,:root[data-theme="dark"] .pool-card,:root[data-theme="dark"] .table-wrap,:root[data-theme="dark"] .research-toolbar{background-color:#1A1B27;color:#F0EFF8}
+:root[data-theme="dark"] .metric-value,:root[data-theme="dark"] .section-heading h2,:root[data-theme="dark"] .chart-heading h3,:root[data-theme="dark"] .collector-heading h3{color:#F0EFF8}
+:root[data-theme="dark"] .research-toolbar input,:root[data-theme="dark"] .research-toolbar select,:root[data-theme="dark"] .search-form input{background:#242433!important;color:#F0EFF8!important;border-color:#414056!important}
+:root[data-theme="dark"] th{background:#222331;color:#AAA8BC}
+:root[data-theme="dark"] td{color:#D1CFE0}
+:root[data-theme="dark"] tbody tr:hover td{background:#28283A}
+:root[data-theme="dark"] .theme-toggle{background:#29243A;color:#D5C5FF;border-color:#51416E}
+:root[data-theme="dark"] .tour-card,:root[data-theme="dark"] .product-tour{display:none!important}
+
+/* Small floating guide bot */
+.radar-guide-widget{position:fixed;right:22px;bottom:20px;z-index:9990;display:flex;flex-direction:column;align-items:flex-end;gap:10px;font-family:var(--sans)}
+.radar-guide-toggle{position:relative;display:flex;align-items:center;gap:9px;padding:10px 15px 10px 10px;border:1px solid #E5D9FA;border-radius:30px;background:linear-gradient(110deg,#fff,#F5F0FF);color:#6544B7;font:800 10px var(--sans);box-shadow:0 8px 26px rgba(69,45,119,.17);cursor:pointer;transition:transform .18s,box-shadow .18s}
+.radar-guide-toggle:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(69,45,119,.22)}
+.radar-guide-bot-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:linear-gradient(140deg,#9945FF,#20C997);color:white;font-size:19px}
+.radar-guide-pulse{width:7px;height:7px;border-radius:50%;background:#20B981;box-shadow:0 0 0 4px #DFF7EC}
+.radar-guide-panel{width:min(350px,calc(100vw - 30px));overflow:hidden;border:1px solid #E6DDF8;border-radius:16px;background:#fff;box-shadow:0 15px 50px rgba(31,23,58,.2);color:#302D40}
+.radar-guide-panel[hidden]{display:none}
+.radar-guide-header{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid #EEEAF5;background:linear-gradient(100deg,#F7F2FF,#F0FBF6)}
+.radar-guide-avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(140deg,#9945FF,#20C997);color:#fff;font-size:20px}
+.radar-guide-header strong{display:block;color:#302D40;font-size:11px}
+.radar-guide-header small{display:block;margin-top:2px;color:#8B879D;font-size:9px}
+.radar-guide-header button{margin-left:auto;width:27px;height:27px;border:0;border-radius:8px;background:#fff;color:#777287;font-size:18px;cursor:pointer}
+.radar-guide-body{padding:15px 16px 13px}
+.radar-guide-context{color:#895ED6;font-size:8px;font-weight:800;letter-spacing:1.1px}
+.radar-guide-body h3{margin:7px 0 6px;color:#302D40;font-size:15px;letter-spacing:-.3px}
+.radar-guide-body p{margin:0;color:#777489;font-size:10px;line-height:1.8}
+.radar-guide-tip{margin-top:12px;padding:10px 11px;border:1px solid #E6F2EB;border-radius:9px;background:#F2FBF6;color:#477A62;font-size:9px;line-height:1.65}
+.radar-guide-footer{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-top:1px solid #EEEAF5;background:#FCFBFE}
+.radar-guide-footer button{padding:7px 9px;border:1px solid #E5DDF5;border-radius:7px;background:#fff;color:#7651C7;font:700 9px var(--sans);cursor:pointer}
+.radar-guide-footer button:disabled{opacity:.35;cursor:default}
+.radar-guide-footer span{color:#9995A9;font-size:8px;font-weight:700}
+:root[data-theme="dark"] .radar-guide-toggle{border-color:#5B4B7D;background:linear-gradient(110deg,#242236,#302744);color:#D6C6FF;box-shadow:0 8px 26px rgba(0,0,0,.32)}
+:root[data-theme="dark"] .radar-guide-panel{border-color:#4A4063;background:#1B1B29;color:#F0EFF8}
+:root[data-theme="dark"] .radar-guide-header{border-color:#39364C;background:linear-gradient(100deg,#29233B,#1E302C)}
+:root[data-theme="dark"] .radar-guide-header strong,:root[data-theme="dark"] .radar-guide-body h3{color:#F0EFF8}
+:root[data-theme="dark"] .radar-guide-header small,:root[data-theme="dark"] .radar-guide-body p{color:#B6B2C7}
+:root[data-theme="dark"] .radar-guide-header button,:root[data-theme="dark"] .radar-guide-footer button{border-color:#49435F;background:#29283A;color:#D6C6FF}
+:root[data-theme="dark"] .radar-guide-footer{border-color:#39364C;background:#20202E}
+:root[data-theme="dark"] .radar-guide-tip{border-color:#3D6254;background:#20382F;color:#A9E7C8}
+:root[data-theme="dark"] .radar-guide-footer span{color:#A9A5BA}
+@media(max-width:760px){.radar-guide-widget{right:12px;bottom:12px}.radar-guide-toggle{padding:8px 12px 8px 8px}.radar-guide-bot-icon{width:28px;height:28px}.radar-guide-panel{width:min(330px,calc(100vw - 24px))}}
