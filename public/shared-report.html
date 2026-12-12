@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Shared Research Report · Solana Longtail Radar</title>
+<style>
+:root{color-scheme:light;--bg:#f7f6fb;--panel:#fff;--ink:#242131;--muted:#817b90;--line:#e8e5ef;--accent:#8252c9;--green:#159b68}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+header{padding:24px max(22px,calc((100% - 1040px)/2));background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{font-size:12px;font-weight:900;letter-spacing:1.3px}.brand span{color:var(--accent)}header a,.link{color:var(--accent);text-decoration:none;font-weight:750;font-size:12px}
+main{max-width:1040px;margin:34px auto;padding:0 20px 60px}.eyebrow{font-size:9px;letter-spacing:1.5px;font-weight:800;color:var(--accent)}h1{font-size:clamp(25px,4vw,38px);line-height:1.15;margin:8px 0}h2{font-size:15px;margin:0 0 12px}.sub{color:var(--muted);font-size:12px;margin:0 0 22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;margin:13px 0}.meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.pill{padding:6px 9px;background:#f2eef9;border-radius:30px;color:#66518a;font-size:10px;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kpi{padding:14px;border:1px solid var(--line);border-radius:9px;min-width:0}.kpi span{display:block;color:var(--muted);font-size:9px;letter-spacing:.5px}.kpi strong{display:block;margin-top:5px;font-size:clamp(17px,2vw,23px);overflow-wrap:anywhere}
+.chart{width:100%;height:auto;display:block}.range{display:flex;justify-content:space-between;color:var(--muted);font-size:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+dl{display:grid;grid-template-columns:1fr auto;gap:9px;margin:0;font-size:11px}dt{color:var(--muted)}dd{margin:0;text-align:right;font-weight:750}
+p,li{font-size:11px;color:#706b7d;line-height:1.8}ul{padding-left:18px;margin:0}table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}th{font-size:8px;letter-spacing:.5px;color:var(--muted)}td small{display:block;max-width:300px;overflow-wrap:anywhere;color:var(--muted)}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.actions button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 13px;color:var(--ink);font-size:11px;font-weight:750;cursor:pointer}
+.state{padding:38px 20px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:12px;color:var(--muted)}
+footer{text-align:center;padding:24px;color:var(--muted);font-size:10px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}header{padding:18px 20px}.panel{padding:14px}main{margin:20px auto}}
+@media print{body{background:#fff}.panel{break-inside:avoid;border-color:#ddd}.actions,header a{display:none}main{margin:0 auto}}
+</style>
+</head>
+<body>
+<header><div class="brand">◎ LONGTAIL <span>RADAR</span></div><a href="/">Open dashboard ↗</a></header>
+<main><div id="report" class="state">Loading shared research report…</div></main>
+<footer>Solana Longtail Radar · Research snapshots supplied by CoinGecko / GeckoTerminal · Solana network telemetry from mainnet-beta JSON-RPC.</footer>
+<script>
+(()=> {
+const root=document.getElementById("report");
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>n==null?"—":"$"+Number(n).toLocaleString("en-US",{maximumFractionDigits:0});
+const date=v=>v?new Date(v).toLocaleString():"Not available";
+const id=location.pathname.split("/").filter(Boolean).pop()||"";
+const chart=series=>{
+ if(!series.length)return '<div class="state">No saved observations are available for this chart.</div>';
+ const vals=series.map(x=>Number(x.medianLiquidity));
+ if(!vals.length||vals.some(v=>!Number.isFinite(v)))return '<div class="state">Chart data is unavailable.</div>';
+ const w=900,h=220,p=28,min=Math.min(...vals),max=Math.max(...vals),range=max-min||1;
+ const pts=vals.map((v,i)=>(p+i*(w-2*p)/Math.max(1,vals.length-1))+","+(h-p-(v-min)/range*(h-2*p))).join(" ");
+ return '<svg class="chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Daily median observed liquidity"><line x1="'+p+'" y1="'+(h-p)+'" x2="'+(w-p)+'" y2="'+(h-p)+'" stroke="#ddd"/><polyline points="'+pts+'" fill="none" stroke="#8252c9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+series.map((x,i)=>{const v=Number(x.medianLiquidity),cx=p+i*(w-2*p)/Math.max(1,vals.length-1),cy=h-p-(v-min)/range*(h-2*p);return '<circle cx="'+cx+'" cy="'+cy+'" r="4" fill="#159b68"><title>'+esc(date(x.date))+' · '+money(v)+' · '+x.observations+' observations</title></circle>'}).join("")+'</svg><div class="range"><span>'+esc(new Date(series[0].date).toLocaleDateString())+'</span><span>'+esc(new Date(series[series.length-1].date).toLocaleDateString())+'</span></div>';
+};
+const render=payload=>{
+ const d=payload.report||{},s=d.summary||{};
+ if(!d.title||!s||!Array.isArray(d.series)||!Array.isArray(d.topPools))throw new Error("This shared report is incomplete.");
+ root.className="";
+ root.innerHTML='<div class="eyebrow">SHARED RESEARCH SNAPSHOT</div><h1>'+esc(d.title)+'</h1><p class="sub">'+esc(d.filters?.dex)+' · '+esc(d.filters?.period)+' · Published '+esc(date(payload.createdAt))+'</p><div class="meta"><span class="pill">'+Number(s.pools||0).toLocaleString()+' pools</span><span class="pill">'+Number(s.snapshots||0).toLocaleString()+' saved snapshots</span><span class="pill">'+Number(payload.views||0).toLocaleString()+' views</span></div><div class="actions"><button id="print">Print / Save PDF</button><button id="copy">Copy report link</button></div><section class="panel"><div class="kpis"><div class="kpi"><span>POOLS INCLUDED</span><strong>'+Number(s.pools||0).toLocaleString()+'</strong></div><div class="kpi"><span>SAVED SNAPSHOTS</span><strong>'+Number(s.snapshots||0).toLocaleString()+'</strong></div><div class="kpi"><span>MEDIAN LAST LIQUIDITY</span><strong>'+money(s.medianLastLiquidity)+'</strong></div><div class="kpi"><span>MEDIAN CURRENT RETENTION</span><strong>'+(s.medianCurrentRetention==null?"—":Number(s.medianCurrentRetention).toFixed(1)+"%")+'</strong></div></div></section><section class="panel"><h2>Daily median observed liquidity</h2><p>USD · calculated from saved pool snapshots, not live prices.</p>'+chart(d.series)+'</section><div class="two"><section class="panel"><h2>Coverage & freshness</h2><dl><dt>Pools with valid baselines</dt><dd>'+Number(s.baselined||0)+'</dd><dt>Average last-observed liquidity</dt><dd>'+money(s.avgLastLiquidity)+'</dd><dt>First snapshot in period</dt><dd>'+esc(date(s.firstSnapshot))+'</dd><dt>Latest snapshot in period</dt><dd>'+esc(date(s.latestSnapshot))+'</dd><dt>Report generated</dt><dd>'+esc(date(d.generatedAt))+'</dd></dl></section><section class="panel"><h2>Methodology</h2><p>'+esc(d.methodology)+'</p></section></div><section class="panel"><h2>Largest last-observed pools</h2><div style="overflow:auto"><table><thead><tr><th>POOL</th><th>DEX</th><th>LAST LIQUIDITY</th><th>RETENTION</th><th>SNAPSHOTS</th></tr></thead><tbody>'+(d.topPools.length?d.topPools.map(p=>'<tr><td>'+esc(p.symbol||p.name||"Pool")+'<small>'+esc(p.address)+'</small></td><td>'+esc(p.dex)+'</td><td>'+money(p.lastLiquidity)+'</td><td>'+(p.retention==null?"—":Number(p.retention).toFixed(1)+"%")+'</td><td>'+Number(p.snapshots||0)+'</td></tr>').join(""):'<tr><td colspan="5">No matching pools.</td></tr>')+'</tbody></table></div></section><section class="panel"><h2>Limitations & interpretation</h2><ul>'+d.limitations.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p>Source: '+esc(d.source)+' · Latest saved observation: '+esc(date(s.latestSnapshot))+'</p></section>';
+ document.getElementById("print").addEventListener("click",()=>window.print());
+ document.getElementById("copy").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(location.href);e.currentTarget.textContent="Copied ✓"}catch(err){window.prompt("Copy this report link:",location.href)}});
+};
+if(!/^[A-Za-z0-9_-]{12}$/.test(id)){root.textContent="This shared report link is invalid.";return;}
+fetch("/api/research/share/"+encodeURIComponent(id)).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not load this report.");return d;}).then(render).catch(e=>{root.className="state";root.textContent=e.message;});
+})();
+</script>
+</body></html>
