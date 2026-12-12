@@ -755,3 +755,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 #report-share{border-color:#D9C9F2;background:#F4EFFB;color:#7042B2}
 #report-share:disabled{opacity:.6;cursor:wait}
 :root[data-theme="dark"] #report-share{border-color:#55436F;background:#292337;color:#D8C2FF}
+
+/* Research Insights Export Center */
+.export-center{margin:0 0 18px;padding:19px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.export-center-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:14px}
+.export-center-heading h3{margin:6px 0 4px;color:var(--text);font-size:16px}
+.export-center-heading p,.export-center-footnote{margin:0;color:var(--muted);font-size:10px;line-height:1.7}
+.export-center-tag{padding:7px 9px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font:8px var(--mono);white-space:nowrap}
+.export-center-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.export-option{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.export-option-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#F0EAFB;color:#8252C9;font-size:17px}
+.export-option strong{color:var(--text);font-size:11px}
+.export-option p{min-height:48px;margin:5px 0 0;color:var(--muted);font-size:9px;line-height:1.65}
+.export-option button{padding:8px 10px;border:1px solid #D9C9F2;border-radius:7px;background:#F4EFFB;color:#7042B2;font-size:9px;font-weight:800;cursor:pointer}
+.export-option button:disabled{opacity:.4;cursor:not-allowed}
+.export-option-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.export-center-footnote{padding-top:12px}
+:root[data-theme="dark"] .export-center,:root[data-theme="dark"] .export-option{border-color:#3C394D;background:#1A1B27}
+:root[data-theme="dark"] .export-option-icon{background:#292337;color:#D8C2FF}
+:root[data-theme="dark"] .export-option button{border-color:#55436F;background:#292337;color:#D8C2FF}
+@media(max-width:760px){.export-center-grid{grid-template-columns:1fr}.export-option p{min-height:0}.export-center-heading{align-items:flex-start;flex-direction:column}}
