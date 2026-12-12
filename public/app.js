@@ -263,10 +263,33 @@ $("shock-threshold")?.addEventListener("change",loadLiquidityShocks);
 $("shock-period")?.addEventListener("change",loadLiquidityShocks);
 $("shock-min-liquidity")?.addEventListener("change",loadLiquidityShocks);
 
+function renderSurvivalLeaderboard(data){
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const rows=data.rankings||[];
+ for(const label of ["7D","30D"]){
+  const target=$(label==="7D"?"leaderboard-7d":"leaderboard-30d");
+  const selected=rows.filter(r=>r.label===label);
+  target.innerHTML=selected.length?selected.map(r=>{
+   const established=r.sample_status==="established",rank=established?"#"+r.rank:"—";
+   const rate=r.survival_rate==null?"—":Number(r.survival_rate).toFixed(1)+"%";
+   const median=r.median_retention==null?"—":Number(r.median_retention).toFixed(1)+"%";
+   const status=established?"Ranked":r.sample_status==="provisional"?"Provisional · small sample":"Awaiting observations";
+   return '<tr><td><strong>'+rank+'</strong><small class="leaderboard-status">'+status+'</small></td><td class="leaderboard-dex">'+esc(r.dex_id)+'</td><td><strong class="leaderboard-rate">'+rate+'</strong></td><td>'+median+'</td><td>'+Number(r.measured).toLocaleString()+' / '+Number(r.eligible).toLocaleString()+'</td><td>'+Number(r.retained_or_grown).toLocaleString()+'</td></tr>';
+  }).join(""):'<tr><td colspan="6" class="table-loading">No eligible DEX cohorts have reached this milestone yet.</td></tr>';
+ }
+ $("leaderboard-method").textContent=data.methodology||"Ranks require at least five measured pools per DEX; smaller samples are provisional.";
+}
+async function loadSurvivalLeaderboard(){
+ const targets=[$("leaderboard-7d"),$("leaderboard-30d")];
+ if(!targets[0]||!targets[1])return;
+ try{renderSurvivalLeaderboard(await api("/api/solana/survival-leaderboard"));}
+ catch(error){const msg=String(error.message).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));targets.forEach(t=>t.innerHTML='<tr><td colspan="6" class="table-loading">'+msg+'</td></tr>');}
+}
+
 async function loadSurvival() {
   try { renderSurvival(await api("/api/solana/survival")); }
   catch (error) { $("survival-table").innerHTML = `<tr><td colspan="11" class="table-loading">${error.message}</td></tr>`; }
-  await loadLiquidityShocks();
+  await Promise.all([loadLiquidityShocks(),loadSurvivalLeaderboard()]);
 }
 
 function renderCollectorStatus(data) {

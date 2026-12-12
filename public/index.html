@@ -121,6 +121,14 @@
           <article class="metric-card"><div class="metric-top">7D COHORT</div><div class="metric-value">—</div><div class="metric-foot">Waiting for measured pools</div></article>
           <article class="metric-card"><div class="metric-top">30D COHORT</div><div class="metric-value">—</div><div class="metric-foot">Waiting for measured pools</div></article>
         </div>
+        <div class="survival-leaderboard" id="survival-leaderboard">
+          <div class="leaderboard-heading"><div><div class="metric-top">DEX PERFORMANCE RANKINGS</div><h3>Launchpad survival leaderboard</h3><p>Compare the share of measured pools that retained at least their starting liquidity, alongside median retention.</p></div><span class="leaderboard-basis">MIN. 5 MEASURED POOLS TO RANK</span></div>
+          <div class="leaderboard-periods">
+            <section class="leaderboard-period"><div class="leaderboard-period-title"><strong>7-day survival</strong><span>Pools with a saved observation at or after day 7</span></div><div class="table-wrap"><table><thead><tr><th>RANK</th><th>DEX</th><th>SURVIVAL RATE</th><th>MEDIAN RETENTION</th><th>MEASURED / ELIGIBLE</th><th>RETAINED / GREW</th></tr></thead><tbody id="leaderboard-7d"><tr><td colspan="6" class="table-loading">Calculating 7-day rankings…</td></tr></tbody></table></div></section>
+            <section class="leaderboard-period"><div class="leaderboard-period-title"><strong>30-day survival</strong><span>Pools with a saved observation at or after day 30</span></div><div class="table-wrap"><table><thead><tr><th>RANK</th><th>DEX</th><th>SURVIVAL RATE</th><th>MEDIAN RETENTION</th><th>MEASURED / ELIGIBLE</th><th>RETAINED / GREW</th></tr></thead><tbody id="leaderboard-30d"><tr><td colspan="6" class="table-loading">Calculating 30-day rankings…</td></tr></tbody></table></div></section>
+          </div>
+          <p class="leaderboard-note" id="leaderboard-method">Ranks require at least five measured pools per DEX. Smaller samples remain visible as provisional and are not ranked.</p>
+        </div>
         <div class="chart-panel dex-comparison-panel">
           <div class="chart-heading"><div><div class="metric-top">DEX BENCHMARKS</div><h3>Liquidity retention by DEX</h3><p>Median change from each pool's first observed liquidity, grouped by DEX.</p></div><span class="section-index">SAMPLE-SIZE AWARE</span></div>
           <div class="table-wrap dex-comparison-wrap"><table class="dex-comparison-table"><thead><tr><th>DEX</th><th>24H MEDIAN</th><th>48H MEDIAN</th><th>7D MEDIAN</th><th>30D MEDIAN</th></tr></thead><tbody id="dex-comparison-table"><tr><td colspan="5" class="table-loading">Waiting for DEX observations…</td></tr></tbody></table></div>
