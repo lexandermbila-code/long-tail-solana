@@ -686,17 +686,23 @@ app.post("/api/research/report", express.json({limit:"8kb"}), async (req,res) =>
     const params=[dex||null,pool||null,days];
     const filter=`($1::text IS NULL OR r.dex_id=$1) AND ($2::text IS NULL OR r.pool_address=$2) AND ($3::int IS NULL OR s.observed_at>=NOW()-($3::int*INTERVAL '1 day'))`;
     const [summary,series,top]=await Promise.all([
-      db.query(`SELECT COUNT(DISTINCT r.pool_address)::int pools,
-        COUNT(s.id)::int snapshots,
-        COUNT(DISTINCT r.pool_address) FILTER(WHERE r.initial_liquidity_usd>0)::int baselined,
-        ROUND(AVG(r.last_liquidity_usd)::numeric,2) avg_last_liquidity,
-        percentile_cont(.5) WITHIN GROUP(ORDER BY r.last_liquidity_usd) median_last_liquidity,
-        percentile_cont(.5) WITHIN GROUP(ORDER BY r.last_liquidity_usd/NULLIF(r.initial_liquidity_usd,0)*100)
-          FILTER(WHERE r.initial_liquidity_usd>0 AND r.last_liquidity_usd IS NOT NULL) median_current_retention,
-        MIN(s.observed_at) first_snapshot,MAX(s.observed_at) latest_snapshot
-        FROM solana_pool_registry r LEFT JOIN solana_pool_snapshots s ON s.pool_address=r.pool_address
-        AND ($3::int IS NULL OR s.observed_at>=NOW()-($3::int*INTERVAL '1 day'))
-        WHERE ($1::text IS NULL OR r.dex_id=$1) AND ($2::text IS NULL OR r.pool_address=$2)`,params),
+      db.query(`WITH selected AS (
+          SELECT r.* FROM solana_pool_registry r
+          WHERE ($1::text IS NULL OR r.dex_id=$1) AND ($2::text IS NULL OR r.pool_address=$2)
+        ), pool_stats AS (
+          SELECT COUNT(*)::int pools,
+            COUNT(*) FILTER(WHERE initial_liquidity_usd>0)::int baselined,
+            ROUND(AVG(last_liquidity_usd)::numeric,2) avg_last_liquidity,
+            percentile_cont(.5) WITHIN GROUP(ORDER BY last_liquidity_usd) median_last_liquidity,
+            percentile_cont(.5) WITHIN GROUP(ORDER BY last_liquidity_usd/NULLIF(initial_liquidity_usd,0)*100)
+              FILTER(WHERE initial_liquidity_usd>0 AND last_liquidity_usd IS NOT NULL) median_current_retention
+          FROM selected
+        ), snapshot_stats AS (
+          SELECT COUNT(s.id)::int snapshots,MIN(s.observed_at) first_snapshot,MAX(s.observed_at) latest_snapshot
+          FROM selected r LEFT JOIN solana_pool_snapshots s ON s.pool_address=r.pool_address
+            AND ($3::int IS NULL OR s.observed_at>=NOW()-($3::int*INTERVAL '1 day'))
+        )
+        SELECT * FROM pool_stats CROSS JOIN snapshot_stats`,params),
       db.query(`SELECT date_trunc('day',s.observed_at) day,
         percentile_cont(.5) WITHIN GROUP(ORDER BY s.reserve_in_usd) median_liquidity,
         COUNT(*)::int observations
