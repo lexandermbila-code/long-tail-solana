@@ -657,6 +657,92 @@ app.get("/api/solana/new-pools", async (_req,res) => {
 });
 
 
+
+/* Research Report Generator: filtered, reproducible summaries from saved pool observations. */
+app.get("/api/research/options", async (_req,res) => {
+  if (!db) return res.status(503).json({error:"Research database is not connected."});
+  try {
+    const [dexes,pools]=await Promise.all([
+      db.query("SELECT DISTINCT dex_id FROM solana_pool_registry WHERE dex_id IS NOT NULL ORDER BY dex_id LIMIT 100"),
+      db.query("SELECT pool_address,pool_name,base_token_symbol,dex_id FROM solana_pool_registry ORDER BY last_seen_at DESC LIMIT 500")
+    ]);
+    res.setHeader("Cache-Control","no-store");
+    res.json({dexes:dexes.rows.map(r=>r.dex_id),pools:pools.rows});
+  } catch(error) {
+    console.error("Research report options failed:",error.message);
+    res.status(500).json({error:"Could not load report filters."});
+  }
+});
+app.post("/api/research/report", express.json({limit:"8kb"}), async (req,res) => {
+  if (!db) return res.status(503).json({error:"Research database is not connected."});
+  const dex=String(req.body?.dex||"").trim().slice(0,100);
+  const pool=String(req.body?.pool||"").trim().slice(0,120);
+  const period=String(req.body?.period||"30").trim();
+  const daysMap={"1":1,"7":7,"30":30,"90":90,"all":null};
+  if (!(period in daysMap)) return res.status(400).json({error:"Choose a valid reporting period."});
+  if (pool && !/^[A-Za-z0-9_-]{20,120}$/.test(pool)) return res.status(400).json({error:"The selected pool address is invalid."});
+  const days=daysMap[period];
+  try {
+    const params=[dex||null,pool||null,days];
+    const filter=`($1::text IS NULL OR r.dex_id=$1) AND ($2::text IS NULL OR r.pool_address=$2) AND ($3::int IS NULL OR s.observed_at>=NOW()-($3::int*INTERVAL '1 day'))`;
+    const [summary,series,top]=await Promise.all([
+      db.query(`WITH selected AS (
+          SELECT r.* FROM solana_pool_registry r
+          WHERE ($1::text IS NULL OR r.dex_id=$1) AND ($2::text IS NULL OR r.pool_address=$2)
+        ), pool_stats AS (
+          SELECT COUNT(*)::int pools,
+            COUNT(*) FILTER(WHERE initial_liquidity_usd>0)::int baselined,
+            ROUND(AVG(last_liquidity_usd)::numeric,2) avg_last_liquidity,
+            percentile_cont(.5) WITHIN GROUP(ORDER BY last_liquidity_usd) median_last_liquidity,
+            percentile_cont(.5) WITHIN GROUP(ORDER BY last_liquidity_usd/NULLIF(initial_liquidity_usd,0)*100)
+              FILTER(WHERE initial_liquidity_usd>0 AND last_liquidity_usd IS NOT NULL) median_current_retention
+          FROM selected
+        ), snapshot_stats AS (
+          SELECT COUNT(s.id)::int snapshots,MIN(s.observed_at) first_snapshot,MAX(s.observed_at) latest_snapshot
+          FROM selected r LEFT JOIN solana_pool_snapshots s ON s.pool_address=r.pool_address
+            AND ($3::int IS NULL OR s.observed_at>=NOW()-($3::int*INTERVAL '1 day'))
+        )
+        SELECT * FROM pool_stats CROSS JOIN snapshot_stats`,params),
+      db.query(`SELECT date_trunc('day',s.observed_at) day,
+        percentile_cont(.5) WITHIN GROUP(ORDER BY s.reserve_in_usd) median_liquidity,
+        COUNT(*)::int observations
+        FROM solana_pool_snapshots s JOIN solana_pool_registry r ON r.pool_address=s.pool_address
+        WHERE ${filter} AND s.reserve_in_usd IS NOT NULL
+        GROUP BY 1 ORDER BY 1 LIMIT 120`,params),
+      db.query(`SELECT r.pool_address,r.pool_name,r.base_token_symbol,r.dex_id,
+        r.last_liquidity_usd,r.initial_liquidity_usd,r.last_seen_at,
+        CASE WHEN r.initial_liquidity_usd>0 AND r.last_liquidity_usd IS NOT NULL
+          THEN ROUND((r.last_liquidity_usd/r.initial_liquidity_usd*100)::numeric,1) END current_retention,
+        (SELECT COUNT(*)::int FROM solana_pool_snapshots s WHERE s.pool_address=r.pool_address
+          AND ($3::int IS NULL OR s.observed_at>=NOW()-($3::int*INTERVAL '1 day'))) snapshots
+        FROM solana_pool_registry r WHERE ($1::text IS NULL OR r.dex_id=$1)
+          AND ($2::text IS NULL OR r.pool_address=$2)
+        ORDER BY r.last_liquidity_usd DESC NULLS LAST LIMIT 10`,params)
+    ]);
+    const row=summary.rows[0];
+    const fmt=n=>n==null?null:Number(n);
+    res.setHeader("Cache-Control","no-store");
+    res.json({
+      title:pool?"Pool research report":dex?dex+" DEX research report":"Solana tracked-pool research report",
+      filters:{dex:dex||"All DEXs",pool:pool||"All tracked pools",period:period==="all"?"All available history":days+" days"},
+      generatedAt:new Date().toISOString(),summary:{
+        pools:Number(row.pools||0),snapshots:Number(row.snapshots||0),baselined:Number(row.baselined||0),
+        avgLastLiquidity:fmt(row.avg_last_liquidity),medianLastLiquidity:fmt(row.median_last_liquidity),
+        medianCurrentRetention:fmt(row.median_current_retention),firstSnapshot:row.first_snapshot,latestSnapshot:row.latest_snapshot
+      },
+      series:series.rows.map(x=>({date:x.day,medianLiquidity:fmt(x.median_liquidity),observations:Number(x.observations)})),
+      topPools:top.rows.map(x=>({address:x.pool_address,name:x.pool_name,symbol:x.base_token_symbol,dex:x.dex_id,
+        lastLiquidity:fmt(x.last_liquidity_usd),retention:fmt(x.current_retention),snapshots:Number(x.snapshots),lastSeen:x.last_seen_at})),
+      methodology:"Liquidity figures are saved snapshots. Current retention is last observed liquidity divided by the pool's first valid positive-liquidity baseline; it is not a milestone cohort result. Daily chart values are medians of saved observations in each calendar day.",
+      limitations:["Tracking begins when Longtail Radar first records a pool; earlier history is not reconstructed.","Snapshots are collected on a schedule, so gaps and uneven observation counts are possible.","Last-observed liquidity is not a live quote or guaranteed executable depth.","Small samples and changing pool composition can affect medians.","This report is descriptive research, not a safety audit or investment recommendation."],
+      source:"Longtail Radar PostgreSQL research database"
+    });
+  } catch(error) {
+    console.error("Research report generation failed:",error.message);
+    res.status(500).json({error:"Could not generate the research report from saved observations."});
+  }
+});
+
 /* Radar Analyst: explain and analyse only figures actually present in the research database. */
 app.post("/api/radar/analyze", express.json({limit:"8kb"}), async (req,res) => {
   if (!db) return res.status(503).json({error:"The research database is not connected yet."});
