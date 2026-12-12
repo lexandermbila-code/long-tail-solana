@@ -18,6 +18,7 @@ It combines CoinGecko global market benchmarks with Solana DEX pool discovery an
 - Searchable, filterable pool research table and downloadable full-registry CSV dataset.
 - Collector status showing snapshot coverage, due pools, retry backoff and refresh errors.
 - Data Confidence & Coverage panel for snapshot freshness, repeated-observation coverage, valid baselines, refresh errors and 7D/30D cohort maturity.\n- Personal Pool Watchlist with browser-saved pools, recent saved-liquidity history, interval changes and compact trend lines.
+- Shareable Research Pages with persistent, read-only report snapshots, unique public links, print/PDF and copy-link actions.
 - Pool search by token, symbol or pool address.
 - Server-side CoinGecko requests, API-key protection and a 60-second in-memory cache.
 
@@ -65,6 +66,9 @@ The default base URL and authentication header are configured for a paid/Analyst
 - `GET /api/solana/survival.csv` — full tracked-pool research export with milestone observations and retention percentages.
 - `GET /api/solana/collector-status` — collection coverage, due queue, retry state and latest snapshot time.
 - `GET /api/solana/data-confidence` — freshness bands, repeat-observation coverage, valid baselines, refresh errors and cohort maturity.\n- `GET /api/solana/watchlist?addresses=...` — saved registry pools and up to 30 recent liquidity snapshots per selected pool.
+- `POST /api/research/share` — publish a generated report snapshot and return its public link.
+- `GET /api/research/share/:id` — retrieve a published report snapshot.
+- `GET /research/share/:id` — responsive public report page.
 - `GET /api/solana/pools?q=...` — search Solana pools.
 
 ## Deploy on Render
@@ -102,3 +106,7 @@ The app includes a read-only integration with Solana mainnet-beta JSON-RPC for l
 
 The Data Confidence & Coverage endpoint describes the state of the saved research dataset rather than assigning a financial or predictive score. Freshness is measured from each pool's latest saved snapshot: fresh means within 12 hours, aging means 12–24 hours, and stale or unobserved means older than 24 hours or no snapshot. Repeat-observation coverage counts pools with at least two saved snapshots. Cohort maturity counts pools whose positive-liquidity baseline is old enough to qualify for a 7-day or 30-day checkpoint; it does not imply that the checkpoint has already been measured. These thresholds are descriptive and should be read alongside the six-hour per-pool collection interval and possible free-service sleep periods.
 \n\n## Personal pool watchlist\n\nThe watchlist stores up to 25 pool addresses in the visitor's browser local storage; it does not require an account or add personal watchlist records to the shared database. Saved pool details and up to 30 most recent recorded liquidity snapshots are loaded from the research registry. The displayed change compares the two latest saved observations and is not a real-time alert or trade signal. Clearing browser storage removes the local saved list.\n
+
+## Shareable research pages
+
+Generated reports can be published as immutable, read-only snapshots with a random 12-character public identifier. The report is stored in the `shared_research_reports` PostgreSQL table and served at `/research/share/:id`. Anyone with the link can view its report data, charts, sample sizes, methodology and limitations, and print or save it as PDF. A small in-memory per-IP creation limit reduces casual abuse; it is not a substitute for a managed rate limiter. Public report links are not indexed by search engines. Do not include private or sensitive information in reports intended for sharing. Links currently have no expiry or revoke control.
