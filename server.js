@@ -780,7 +780,7 @@ app.get("/api/solana/liquidity-shocks",async(req,res)=>{
   try{
     const data=await readLiquidityShocks(threshold,daysMap[period],minLiquidity);
     res.setHeader("Cache-Control","no-store");
-    res.json({...data,generatedAt:new Date().toISOString(),methodology:"A shock is a change of at least the selected percentage between two consecutive saved positive-liquidity snapshots for the same pool. The event timestamp is the later snapshot. These are periodic observations, not real-time alerts; gaps between observations can hide intervening movements."});
+    res.json({...data,generatedAt:new Date().toISOString(),methodology:"A shock is a change of at least the selected percentage between consecutive saved snapshots for the same pool, starting from a positive previous liquidity value; a later zero-liquidity observation is included. The event timestamp is the later snapshot. These are periodic observations, not real-time alerts; gaps between observations can hide intervening movements."});
   }catch(error){console.error("Liquidity shock analysis failed:",error.message);res.status(500).json({error:"Could not calculate liquidity changes from saved observations."});}
 });
 
