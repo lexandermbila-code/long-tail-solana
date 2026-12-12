@@ -249,13 +249,13 @@ function renderLiquidityShocks(data){
  table.innerHTML=data.events?.length?data.events.map(e=>{
   const change=Number(e.change_pct),down=change<0,name=e.base_token_symbol||e.pool_name||e.pool_address;
   const at=new Date(e.observed_at).toLocaleString([],{dateStyle:"medium",timeStyle:"short"}),previousAt=new Date(e.previous_observed_at).toLocaleString([],{dateStyle:"medium",timeStyle:"short"});
-  return '<tr><td><strong>'+esc(name)+'</strong><small class="shock-address">'+esc(e.pool_name||e.pool_address)+'</small></td><td>'+esc(e.dex_id||"Unknown DEX")+'</td><td class="'+(down?"negative":"positive")+'">'+(change>0?"+":"")+change.toFixed(2)+'%</td><td>'+fmt(e.previous_liquidity_usd)+'</td><td>'+fmt(e.observed_liquidity_usd)+'</td><td>'+esc(at)+'</td></tr>';
+  return '<tr><td><strong>'+esc(name)+'</strong><small class="shock-address">'+esc(e.pool_name||e.pool_address)+'</small></td><td>'+esc(e.dex_id||"Unknown DEX")+'</td><td class="'+(down?"negative":"positive")+'">'+(change>0?"+":"")+change.toFixed(2)+'%</td><td>'+fmt(e.previous_liquidity_usd)+'</td><td>'+fmt(e.observed_liquidity_usd)+'</td><td>'+esc(previousAt)+'</td><td>'+esc(at)+'</td></tr>';
  }).join(""):'<tr><td colspan="7" class="table-loading">No changes meet this threshold in the selected period. Movements between saved observations may still have occurred.</td></tr>';
- $("shock-method").textContent=data.methodology||"Changes are calculated between consecutive saved positive-liquidity observations.";
+ $("shock-method").textContent=data.methodology||"Changes are calculated between consecutive saved snapshots; a zero-liquidity later observation is included.";
 }
 async function loadLiquidityShocks(){
  const threshold=$("shock-threshold"),period=$("shock-period"),floor=$("shock-min-liquidity");if(!threshold||!period||!floor)return;
- $("shock-table").innerHTML='<tr><td colspan="6" class="table-loading">Analysing saved observations…</td></tr>';
+ $("shock-table").innerHTML='<tr><td colspan="7" class="table-loading">Analysing saved observations…</td></tr>';
  try{const params=new URLSearchParams({threshold:threshold.value,period:period.value,minLiquidity:floor.value});renderLiquidityShocks(await api("/api/solana/liquidity-shocks?"+params.toString()));}
  catch(error){const msg=String(error.message).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));$("shock-table").innerHTML='<tr><td colspan="6" class="table-loading">'+msg+'</td></tr>';}
 }
