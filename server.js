@@ -624,6 +624,55 @@ app.post("/api/solana/collector/run", async (req,res) => {
   }
 });
 
+app.get("/api/solana/data-confidence", async (_req,res) => {
+  if (!db) return res.status(503).json({error:"Research database is not connected."});
+  try {
+    const result=await db.query(`
+      WITH per_pool AS (
+        SELECT r.pool_address,r.initial_liquidity_usd,r.baseline_observed_at,r.first_seen_at,
+          r.refresh_failures,r.last_refresh_attempt_at,
+          COUNT(s.id)::int AS snapshot_count,
+          MAX(s.observed_at) AS latest_observation_at
+        FROM solana_pool_registry r
+        LEFT JOIN solana_pool_snapshots s ON s.pool_address=r.pool_address
+        GROUP BY r.pool_address,r.initial_liquidity_usd,r.baseline_observed_at,r.first_seen_at,
+          r.refresh_failures,r.last_refresh_attempt_at
+      )
+      SELECT COUNT(*)::int AS tracked_pools,
+        COUNT(*) FILTER(WHERE initial_liquidity_usd>0)::int AS valid_baselines,
+        COUNT(*) FILTER(WHERE snapshot_count>=2)::int AS pools_with_repeat_observations,
+        COUNT(*) FILTER(WHERE latest_observation_at>=NOW()-INTERVAL '12 hours')::int AS fresh_12h,
+        COUNT(*) FILTER(WHERE latest_observation_at>=NOW()-INTERVAL '24 hours')::int AS observed_24h,
+        COUNT(*) FILTER(WHERE latest_observation_at IS NULL OR latest_observation_at<NOW()-INTERVAL '24 hours')::int AS stale_or_unobserved_24h,
+        COUNT(*) FILTER(WHERE refresh_failures>0)::int AS pools_with_refresh_errors,
+        COALESCE(SUM(snapshot_count),0)::int AS total_snapshots,
+        MAX(latest_observation_at) AS latest_snapshot_at,
+        MAX(last_refresh_attempt_at) AS latest_refresh_attempt_at,
+        COUNT(*) FILTER(WHERE initial_liquidity_usd>0
+          AND COALESCE(baseline_observed_at,first_seen_at)<=NOW()-INTERVAL '7 days')::int AS eligible_7d,
+        COUNT(*) FILTER(WHERE initial_liquidity_usd>0
+          AND COALESCE(baseline_observed_at,first_seen_at)<=NOW()-INTERVAL '30 days')::int AS eligible_30d
+      FROM per_pool
+    `);
+    const d=result.rows[0];
+    const pct=(n,total)=>total?Number((Number(n)/Number(total)*100).toFixed(1)):0;
+    res.setHeader("Cache-Control","no-store");
+    res.json({
+      ...d,
+      freshnessPercent:pct(d.fresh_12h,d.tracked_pools),
+      repeatObservationPercent:pct(d.pools_with_repeat_observations,d.tracked_pools),
+      baselinePercent:pct(d.valid_baselines,d.tracked_pools),
+      freshnessBands:{freshHours:12,staleHours:24},
+      maturity:{eligible7d:Number(d.eligible_7d||0),eligible30d:Number(d.eligible_30d||0)},
+      methodology:"Freshness is based on the latest saved pool snapshot: fresh is within 12 hours, aging is 12–24 hours, and stale or unobserved is older than 24 hours or has no snapshot. Repeat-observation coverage counts pools with at least two saved snapshots. 7D and 30D maturity counts pools whose valid positive-liquidity baseline is old enough to qualify; these counts do not mean the milestone snapshot has been measured.",
+      generatedAt:new Date().toISOString()
+    });
+  } catch(error) {
+    console.error("Data confidence query failed:",error.message);
+    res.status(500).json({error:"Could not calculate data confidence and coverage."});
+  }
+});
+
 app.get("/api/solana/collector-status", async (_req,res) => {
   try {
     const database = await getCollectorDatabaseStatus();
