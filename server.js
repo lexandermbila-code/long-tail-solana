@@ -44,7 +44,7 @@ async function cg(pathname, params = {}) {
 async function initDatabase() {
   if (!db) return;
   await db.query(`
-    CREATE TABLE IF NOT EXISTS solana_pool_registry (
+    CREATE TABLE IF NOT EXISTS shared_research_reports (\n      id TEXT PRIMARY KEY,\n      report JSONB NOT NULL,\n      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n      view_count INTEGER NOT NULL DEFAULT 0\n    );\n    CREATE TABLE IF NOT EXISTS solana_pool_registry (
       pool_address TEXT PRIMARY KEY,
       pool_name TEXT,
       dex_id TEXT,
@@ -738,6 +738,54 @@ app.get("/api/solana/new-pools", async (_req,res) => {
 
 
 /* Research Report Generator: filtered, reproducible summaries from saved pool observations. */
+
+const shareCreationWindow = new Map();
+app.post("/api/research/share", express.json({limit:"200kb"}), async (req,res) => {
+  if (!db) return res.status(503).json({error:"Research database is not connected."});
+  const now=Date.now(), ip=req.ip||req.socket.remoteAddress||"unknown";
+  const prior=shareCreationWindow.get(ip)||{start:now,count:0};
+  if (now-prior.start>60_000) { prior.start=now; prior.count=0; }
+  if (prior.count>=6) return res.status(429).json({error:"Too many share links created. Please wait a minute and try again."});
+  prior.count++; shareCreationWindow.set(ip,prior);
+  const report=req.body?.report;
+  if (!report || typeof report!=="object" || typeof report.title!=="string" ||
+      !report.summary || !Array.isArray(report.series) || !Array.isArray(report.topPools) ||
+      !Array.isArray(report.limitations) || !report.filters || typeof report.methodology!=="string") {
+    return res.status(400).json({error:"A complete generated research report is required."});
+  }
+  if (report.series.length>120 || report.topPools.length>10 || report.limitations.length>10 ||
+      Buffer.byteLength(JSON.stringify(report),"utf8")>180_000) {
+    return res.status(413).json({error:"This report is too large to publish."});
+  }
+  const id=crypto.randomBytes(9).toString("base64url");
+  try {
+    await db.query("INSERT INTO shared_research_reports(id,report) VALUES($1,$2::jsonb)",[id,JSON.stringify(report)]);
+    res.setHeader("Cache-Control","no-store");
+    res.status(201).json({id,path:"/research/share/"+id});
+  } catch(error) {
+    console.error("Share report creation failed:",error.message);
+    res.status(500).json({error:"Could not publish this report."});
+  }
+});
+app.get("/api/research/share/:id", async (req,res) => {
+  if (!db) return res.status(503).json({error:"Research database is not connected."});
+  const id=String(req.params.id||"");
+  if (!/^[A-Za-z0-9_-]{12}$/.test(id)) return res.status(404).json({error:"Shared report not found."});
+  try {
+    const result=await db.query("UPDATE shared_research_reports SET view_count=view_count+1 WHERE id=$1 RETURNING report,created_at,view_count",[id]);
+    if (!result.rows.length) return res.status(404).json({error:"This shared report does not exist or is no longer available."});
+    res.setHeader("Cache-Control","no-store");
+    res.json({report:result.rows[0].report,createdAt:result.rows[0].created_at,views:Number(result.rows[0].view_count)});
+  } catch(error) {
+    console.error("Shared report retrieval failed:",error.message);
+    res.status(500).json({error:"Could not load this shared report."});
+  }
+});
+app.get("/research/share/:id", (req,res) => {
+  if (!/^[A-Za-z0-9_-]{12}$/.test(String(req.params.id||""))) return res.status(404).send("Shared report not found.");
+  res.sendFile(path.join(__dirname,"public","shared-report.html"));
+});
+
 app.get("/api/research/options", async (_req,res) => {
   if (!db) return res.status(503).json({error:"Research database is not connected."});
   try {
@@ -809,7 +857,7 @@ app.post("/api/research/report", express.json({limit:"8kb"}), async (req,res) =>
         avgLastLiquidity:fmt(row.avg_last_liquidity),medianLastLiquidity:fmt(row.median_last_liquidity),
         medianCurrentRetention:fmt(row.median_current_retention),firstSnapshot:row.first_snapshot,latestSnapshot:row.latest_snapshot
       },
-      series:series.rows.map(x=>({date:x.day,medianLiquidity:fmt(x.median_liquidity),observations:Number(x.observations)})),
+      series:series.rows.map(x=>({date:x.observation_date,medianLiquidity:fmt(x.median_liquidity),observations:Number(x.observations)})),
       topPools:top.rows.map(x=>({address:x.pool_address,name:x.pool_name,symbol:x.base_token_symbol,dex:x.dex_id,
         lastLiquidity:fmt(x.last_liquidity_usd),retention:fmt(x.current_retention),snapshots:Number(x.snapshots),lastSeen:x.last_seen_at})),
       methodology:"Liquidity figures are saved snapshots. Current retention is last observed liquidity divided by the pool's first valid positive-liquidity baseline; it is not a milestone cohort result. Daily chart values are medians of saved observations in each calendar day.",
