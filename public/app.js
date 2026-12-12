@@ -181,8 +181,8 @@ function renderResearchTable() {
     const address = p.pool_address || "";
     const poolUrl = "https://www.geckoterminal.com/solana/pools/" + encodeURIComponent(address);
     const tokenLogo = p.base_token_image_url ? '<img class="token-logo" src="'+p.base_token_image_url+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '<span class="token-logo-fallback">◎</span>';
-    const dexLogo = p.dex_image_url ? '<img class="dex-logo" src="'+p.dex_image_url+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '';
-    return '<tr><td><div class="asset-cell">'+tokenLogo+name+'</div><div class="tracked-pool-links"><code title="'+address+'">'+short(address,7)+'</code><button type="button" class="copy-address-btn" data-copy-address="'+address+'" aria-label="Copy pool contract address">COPY CA</button><a href="'+poolUrl+'" target="_blank" rel="noopener noreferrer" class="pool-explorer-link">VIEW ON COINGECKO ↗</a></div></td><td><span class="dex-cell">'+dexLogo+(p.dex_id || "—")+'</span></td><td>'+seen+'</td><td>'+initial+'</td><td>'+current+'</td><td>'+retention(p.retention_24h,"24H")+'</td><td>'+retention(p.retention_48h,"48H")+'</td><td>'+retention(p.retention_7d,"7D")+'</td><td>'+retention(p.retention_30d,"30D")+'</td><td>'+lastSeen+'</td><td>'+Number(p.snapshots || 0)+'</td></tr>';
+    const isSaved = getWatchlistAddresses().includes(address);\n    const watchButton = '<button type="button" class="watchlist-save-btn" data-watch-pool="' + address + '" aria-pressed="' + isSaved + '">' + (isSaved ? "SAVED ✓" : "＋ SAVE") + '</button>';\n    const dexLogo = p.dex_image_url ? '<img class="dex-logo" src="'+p.dex_image_url+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '';
+    return '<tr><td><div class="asset-cell">'+tokenLogo+name+'</div><div class="tracked-pool-links"><code title="'+address+'">'+short(address,7)+'</code><button type="button" class="copy-address-btn" data-copy-address="'+address+'" aria-label="Copy pool contract address">COPY CA</button><a href="'+poolUrl+'" target="_blank" rel="noopener noreferrer" class="pool-explorer-link">VIEW ON COINGECKO ↗</a>'+watchButton+'</div></td><td><span class="dex-cell">'+dexLogo+(p.dex_id || "—")+'</span></td><td>'+seen+'</td><td>'+initial+'</td><td>'+current+'</td><td>'+retention(p.retention_24h,"24H")+'</td><td>'+retention(p.retention_48h,"48H")+'</td><td>'+retention(p.retention_7d,"7D")+'</td><td>'+retention(p.retention_30d,"30D")+'</td><td>'+lastSeen+'</td><td>'+Number(p.snapshots || 0)+'</td></tr>';
   }).join("") : '<tr><td colspan="11" class="table-loading">No pools match these filters. Try a broader search or reset the filters.</td></tr>';
 }
 function renderDexComparison(rows = []) {
@@ -415,7 +415,68 @@ $("survival-table").addEventListener("click", async (event) => {
 });
 ["research-query","research-dex","research-min-liquidity","research-sort"].forEach(id => $(id).addEventListener(id === "research-query" ? "input" : "change", renderResearchTable));
 $("research-reset").addEventListener("click", () => { $("research-query").value=""; $("research-dex").value=""; $("research-min-liquidity").value="0"; $("research-sort").value="newest"; renderResearchTable(); });
-Promise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork(), loadCollectorStatus(), loadDataConfidence()]);
+
+const WATCHLIST_KEY = "longtail-pool-watchlist-v1";
+function getWatchlistAddresses() {
+  try {
+    const values=JSON.parse(localStorage.getItem(WATCHLIST_KEY)||"[]");
+    return Array.isArray(values)?[...new Set(values.filter(v=>typeof v==="string"&&v.length>0))].slice(0,25):[];
+  } catch(error) { return []; }
+}
+function setWatchlistAddresses(values) {
+  try { localStorage.setItem(WATCHLIST_KEY,JSON.stringify([...new Set(values)].slice(0,25))); }
+  catch(error) { toast("This browser could not save your watchlist."); }
+}
+function escapeWatchlist(value) {
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+async function loadPoolWatchlist() {
+  const target=$("watchlist-grid"),count=$("watchlist-count");
+  if(!target||!count)return;
+  const addresses=getWatchlistAddresses();
+  count.textContent=addresses.length+" SAVED";
+  if(!addresses.length){target.innerHTML='<div class="watchlist-empty">Save a pool from the research table to start your watchlist.</div>';return;}
+  target.innerHTML='<div class="watchlist-empty">Loading saved pool observations…</div>';
+  try {
+    const data=await api("/api/solana/watchlist?addresses="+encodeURIComponent(addresses.join(",")));
+    const pools=data.pools||[];
+    const found=new Set(pools.map(p=>p.pool_address));
+    const missing=addresses.filter(a=>!found.has(a));
+    if(missing.length) target.innerHTML='<div class="watchlist-empty">'+missing.length+' saved pool(s) are not currently in the research registry. They remain saved in this browser.</div>';
+    if(!pools.length)return;
+    target.innerHTML=pools.map(p=>{
+      const history=Array.isArray(p.history)?p.history:[];
+      const latest=history.length?history[history.length-1]:null;
+      const previous=history.length>1?history[history.length-2]:null;
+      const current=latest?.liquidity_usd==null?null:Number(latest.liquidity_usd);
+      const prior=previous?.liquidity_usd==null?null:Number(previous.liquidity_usd);
+      const change=current!=null&&prior>0?(current/prior-1)*100:null;
+      const values=history.map(h=>Number(h.liquidity_usd)).filter(Number.isFinite);
+      const spark=values.length>1?'<svg viewBox="0 0 120 28" class="watchlist-spark" role="img" aria-label="Saved liquidity trend"><polyline points="'+values.map((v,i)=>{const min=Math.min(...values),range=Math.max(...values)-min||1;return (i/(values.length-1)*116+2)+","+(25-(v-min)/range*22)}).join(" ")+'" /></svg>':'<span class="watchlist-spark-empty">More observations needed for a trend</span>';
+      const observed=latest?.observed_at?new Date(latest.observed_at).toLocaleString([],{dateStyle:"medium",timeStyle:"short"}):"No saved snapshot";
+      const name=p.base_token_symbol||p.pool_name||short(p.pool_address,7);
+      return '<article class="watchlist-card"><div class="watchlist-card-top"><div><strong>'+escapeWatchlist(name)+'</strong><small>'+escapeWatchlist(p.dex_id||"Unknown DEX")+'</small></div><button type="button" class="watchlist-remove-btn" data-unwatch-pool="'+escapeWatchlist(p.pool_address)+'" aria-label="Remove '+escapeWatchlist(name)+' from watchlist">Remove</button></div><div class="watchlist-liquidity"><span>LAST OBSERVED LIQUIDITY</span><strong>'+(current==null?"—":money(current,0))+'</strong><em class="'+(change==null?"":change>=0?"positive":"negative")+'">'+(change==null?"No interval change":(change>=0?"+":"")+change.toFixed(1)+"% since previous snapshot")+'</em></div>'+spark+'<div class="watchlist-card-foot"><span>'+history.length+' saved observations</span><span>'+escapeWatchlist(observed)+'</span></div><a href="https://www.geckoterminal.com/solana/pools/'+encodeURIComponent(p.pool_address)+'" target="_blank" rel="noopener noreferrer">Open pool ↗</a></article>';
+    }).join("")+(missing.length?'<div class="watchlist-empty">'+missing.length+' saved pool(s) are not yet in the research registry.</div>':"");
+  } catch(error) {
+    target.innerHTML='<div class="watchlist-empty">Watchlist temporarily unavailable: '+escapeWatchlist(error.message)+'</div>';
+  }
+}
+document.addEventListener("click",event=>{
+  const save=event.target.closest("[data-watch-pool]");
+  const remove=event.target.closest("[data-unwatch-pool]");
+  if(save){
+    const address=save.dataset.watchPool,items=getWatchlistAddresses();
+    if(items.includes(address)){setWatchlistAddresses(items.filter(v=>v!==address));toast("Pool removed from watchlist");}
+    else if(items.length>=25){toast("Watchlist limit reached (25 pools)");return;}
+    else {setWatchlistAddresses([...items,address]);toast("Pool saved to your watchlist");}
+    renderResearchTable();loadPoolWatchlist();
+  }
+  if(remove){
+    setWatchlistAddresses(getWatchlistAddresses().filter(v=>v!==remove.dataset.unwatchPool));
+    renderResearchTable();loadPoolWatchlist();toast("Pool removed from watchlist");
+  }
+});
+\nPromise.all([loadOverview(), loadPools(), loadNarratives(), loadSurvival(), loadNetwork(), loadCollectorStatus(), loadDataConfidence()]);\nloadPoolWatchlist();
 
 
 
