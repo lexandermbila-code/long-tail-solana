@@ -1,3 +1,25 @@
+
+/* User-selectable, persistent light/dark appearance */
+function applyTheme(theme) {
+  const selected = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = selected;
+  try { localStorage.setItem("longtail-theme", selected); } catch (error) {}
+  const button = document.getElementById("theme-toggle");
+  if (button) {
+    const dark = selected === "dark";
+    button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    button.setAttribute("title", dark ? "Switch to light theme" : "Switch to dark theme");
+    button.innerHTML = '<span class="theme-toggle-icon" aria-hidden="true">' + (dark ? "☀" : "☾") + '</span><span class="theme-toggle-label">' + (dark ? "Light" : "Dark") + '</span>';
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", dark ? "#101119" : "#F7F8FC");
+}
+document.addEventListener("DOMContentLoaded", () => {
+  const saved = document.documentElement.dataset.theme || "light";
+  applyTheme(saved);
+  const button = document.getElementById("theme-toggle");
+  if (button) button.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+});
 const $ = (id) => document.getElementById(id);
 const money = (value, digits = 2) => {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
