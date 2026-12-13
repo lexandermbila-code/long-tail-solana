@@ -1,6 +1,6 @@
-# Solana Longtail Radar
+# Solana Solana Longtail Intelligence
 
-**Find the signal in Solana's long tail.** Longtail Radar is a research dashboard for discovering Solana DEX pools and studying how their observed liquidity changes over time.
+**Find the signal in Solana's long tail.** Solana Longtail Intelligence is a research dashboard for discovering Solana DEX pools and studying how their observed liquidity changes over time.
 
 It combines CoinGecko market data, CoinGecko/GeckoTerminal Solana pool data, read-only Solana mainnet telemetry and a PostgreSQL observation history. The goal is to make the less-visible part of the Solana market easier to explore without presenting incomplete observations as certainty.
 
@@ -13,7 +13,7 @@ It combines CoinGecko market data, CoinGecko/GeckoTerminal Solana pool data, rea
 
 Market dashboards tend to make the largest assets easy to find. Smaller and newer Solana pools can be harder to follow, and a single liquidity snapshot cannot explain whether liquidity is holding, changing sharply or simply has not been observed again.
 
-Longtail Radar brings discovery, repeat observations, cohort analysis and research exports into one place. It is designed for researchers, ecosystem analysts and people exploring Solana's long-tail markets.
+Solana Longtail Intelligence brings discovery, repeat observations, cohort analysis and research exports into one place. It is designed for researchers, ecosystem analysts and people exploring Solana's long-tail markets.
 
 ## What it does
 
@@ -77,13 +77,13 @@ The server makes authenticated requests to the CoinGecko API for:
 - `/onchain/networks/solana/trending_pools` — trending Solana DEX pools.
 - `/onchain/search/pools` — Solana pool search.
 
-The on-chain pool endpoints are CoinGecko's GeckoTerminal-powered data. Pool discovery, pool metadata, token/pool context, liquidity and volume observations come from these CoinGecko endpoints. The server uses the configured CoinGecko API base URL and sends the key in the appropriate request header; the key is never sent to the browser. Successful API responses are cached in memory for 60 seconds to reduce repeated upstream calls.
+The on-chain pool endpoints are CoinGecko API endpoints serving GeckoTerminal-powered data. Pool discovery, pool metadata, token/pool context, liquidity and volume observations come from these on-chain endpoints. The server uses the configured CoinGecko API base URL and sends the key in the appropriate request header; the key is never sent to the browser. Successful API responses are cached in memory for 60 seconds to reduce repeated upstream calls.
 
-CoinGecko attribution is displayed in the dashboard footer. See the [CoinGecko API attribution guidance](https://www.coingecko.com/en/api).
+Market-data attribution is linked in the dashboard footer. On-chain pool discovery and liquidity sections also display a nearby GeckoTerminal attribution. The UI follows the [CoinGecko attribution guide](https://brand.coingecko.com/resources/attribution-guide): market data is credited to CoinGecko, while on-chain data is credited to GeckoTerminal.
 
 ## How Solana is used
 
-Longtail Radar separately queries the **Solana mainnet-beta JSON-RPC** endpoint for:
+Solana Longtail Intelligence separately queries the **Solana mainnet-beta JSON-RPC** endpoint for:
 - `getSlot` — confirmed slot.
 - `getBlockHeight` — confirmed block height.
 - `getEpochInfo` — epoch and epoch progress.
@@ -95,7 +95,7 @@ This is a direct, read-only Solana network integration. It provides live network
 
 ```mermaid
 flowchart LR
-  U[Researcher in browser] --> W[Longtail Radar web UI]
+  U[Researcher in browser] --> W[Solana Longtail Intelligence web UI]
   W --> A[Express API on Render]
   A --> CG[CoinGecko API]
   A --> GT[CoinGecko on-chain pool data / GeckoTerminal]
@@ -219,4 +219,4 @@ The Analytics, Data & Media track requests a working live demo, a public GitHub 
 
 ## License and attribution
 
-CoinGecko market and on-chain pool data are provided by [CoinGecko](https://www.coingecko.com/en/api). Solana network telemetry is queried separately from the public Solana mainnet-beta JSON-RPC endpoint. Product names and third-party marks belong to their respective owners.
+Market data is attributed to [CoinGecko](https://www.coingecko.com/). On-chain pool data is attributed to [GeckoTerminal](https://www.geckoterminal.com/). Solana network telemetry is queried separately from the public Solana mainnet-beta JSON-RPC endpoint. Product names and third-party marks belong to their respective owners.
