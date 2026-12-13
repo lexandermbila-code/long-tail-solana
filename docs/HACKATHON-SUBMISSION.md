@@ -13,13 +13,13 @@ Keep the recording under three minutes. Record the actual live app and actual da
 
 | Time | Show | Suggested narration |
 | --- | --- | --- |
-| 0:00–0:20 | Overview | “Longtail Radar helps researchers explore Solana's smaller and newer DEX pools, then study what happens to their observed liquidity over time.” |
+| 0:00–0:20 | Overview | “Solana Longtail Intelligence helps researchers explore Solana's smaller and newer DEX pools, then study what happens to their observed liquidity over time.” |
 | 0:20–0:40 | Market analytics and Network pulse | “CoinGecko supplies the global market context and Solana pool data. A separate read-only Solana mainnet RPC integration supplies slot, block height, epoch progress and recent TPS context.” |
-| 0:40–1:05 | Pool discovery | Search for a token or browse trending Solana pools. “Pool discovery and liquidity figures come from CoinGecko's on-chain API powered by GeckoTerminal.” |
+| 0:40–1:05 | Pool discovery | Search for a token or browse trending Solana pools. “Pool discovery and liquidity figures come from CoinGecko's on-chain API. Attribute pool discovery and liquidity observations to GeckoTerminal.” |
 | 1:05–1:35 | Launchpad survival | Show the cohort and DEX comparison tables. “We compare each pool with its first valid positive-liquidity baseline. A milestone is measured only after the checkpoint has elapsed and a later saved observation exists.” |
 | 1:35–2:00 | Liquidity Shock Detector | Show the filters and event table. “This identifies large changes between consecutive saved observations, including drops and recoveries. It is periodic research, not a real-time alert.” |
 | 2:00–2:25 | Data confidence and Research reports | Show freshness/repeat coverage and a generated report or export. “Sample counts, freshness and limitations stay visible so readers can judge the evidence.” |
-| 2:25–2:45 | Radar AI and close | Ask one supported question. “Radar AI summarises the saved research database; it is data-grounded, not a general-purpose LLM. Longtail Radar is a research tool, not a safety audit or trading signal.” |
+| 2:25–2:45 | Radar AI and close | Ask one supported question. “Radar AI summarises the saved research database; it is data-grounded, not a general-purpose LLM. Solana Longtail Intelligence is a research tool, not a safety audit or trading signal.” |
 
 ### Recording tips
 - Use a desktop browser at a readable zoom level (around 90–100%).
@@ -34,7 +34,7 @@ Keep the recording under three minutes. Record the actual live app and actual da
 
 The track asks for two to four real product screenshots or a GIF. Capture these from the deployed app after checking that each panel has loaded. Save the original images in `docs/screenshots/` and use PNG format.
 
-1. **01-overview.png** — Overview page showing the market cards and Longtail Radar identity.
+1. **01-overview.png** — Overview page showing the market cards and Solana Longtail Intelligence identity.
 2. **02-pool-discovery.png** — Pool Discovery page showing the search or trending-pool results.
 3. **03-liquidity-shocks.png** — Liquidity Shock Detector with its filters, summary counts and event table.
 4. **04-survival-research.png** — Launchpad Survival or Research Reports showing cohort/sample-size context or a generated report.
@@ -63,7 +63,7 @@ Do not create fabricated dashboard screenshots or use mock data. If a panel is e
 
 ## Accuracy notes for the demo
 
-- CoinGecko API / GeckoTerminal provides market data, Solana pool discovery and pool-liquidity observations.
+- CoinGecko provides market data. GeckoTerminal is credited for on-chain pool discovery and pool-liquidity observations.
 - Solana mainnet-beta JSON-RPC provides separate read-only network telemetry.
 - The app does not connect wallets, sign transactions or execute trades.
 - Liquidity snapshots are saved at most once per pool every six hours while the service is awake; Render free-service sleep can interrupt the 15-minute collection scheduler.
