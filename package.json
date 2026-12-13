@@ -2,7 +2,7 @@
   "name": "solana-longtail-radar",
   "version": "1.1.0",
   "private": true,
-  "description": "Solana market discovery and liquidity survival analytics powered by CoinGecko",
+  "description": "Solana Longtail Intelligence — market discovery and liquidity research",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
