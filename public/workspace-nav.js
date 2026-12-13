@@ -1,5 +1,5 @@
 (() => {
-  const pageNames={overview:"Overview",network:"Network pulse",analytics:"Market analytics",survival:"Launchpad survival",pools:"Pool discovery",reports:"Research reports","radar-ai":"Radar AI"};
+  const pageNames={overview:"Overview",network:"Network pulse",analytics:"Market analytics",survival:"Launchpad survival",pools:"Pool discovery",reports:"Research reports","radar-ai":"Radar AI","data-confidence":"Data confidence",shocks:"Liquidity shocks",watchlist:"My watchlist"};
   const legacy={overview:"overview",network:"network",narratives:"analytics",markets:"analytics",survival:"survival","liquidity-shocks":"survival","pool-watchlist":"survival","data-confidence":"survival",reports:"reports",pools:"pools"};
   const valid=new Set(Object.keys(pageNames)),links=[...document.querySelectorAll("[data-page-target]")],views=[...document.querySelectorAll("[data-page-view]")],crumb=document.getElementById("page-breadcrumb");
   function resolve(hash){const key=(hash||"").replace(/^#/,"");if(key.startsWith("page-")&&valid.has(key.slice(5)))return{page:key.slice(5)};if(legacy[key])return{page:legacy[key],target:key};const el=key&&document.getElementById(key),owner=el?.closest("[data-page-view]");return owner?{page:owner.dataset.pageView,target:key}:{page:"overview"};}
