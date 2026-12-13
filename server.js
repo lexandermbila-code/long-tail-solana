@@ -1104,6 +1104,12 @@ function getCookie(req, name) {
 function sessionCookie(token, maxAge) {
   return "solana_longtail_session=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
 }
+function authOriginAllowed(req) {
+  const origin = req.get("origin");
+  if (!origin) return true;
+  try { return new URL(origin).origin === new URL(authOrigin).origin; }
+  catch (_) { return false; }
+}
 function authRateLimited(req, key, limit, windowMs) {
   const now = Date.now();
   const id = key + ":" + (req.ip || req.socket.remoteAddress || "unknown");
@@ -1125,6 +1131,7 @@ async function getAuthenticatedWallet(req) {
   return result.rows[0]?.wallet_address || null;
 }
 app.get("/api/auth/nonce", (req, res) => {
+  if (!authOriginAllowed(req)) return res.status(403).json({ error: "Wallet sign-in must be started from the official app domain." });
   if (!db) return res.status(503).json({ error: "Wallet sign-in is temporarily unavailable because the account database is not connected." });
   if (authRateLimited(req, "nonce", 12, 60_000)) return res.status(429).json({ error: "Too many sign-in attempts. Please wait a minute." });
   const address = String(req.query.address || "");
@@ -1150,6 +1157,7 @@ app.get("/api/auth/nonce", (req, res) => {
   });
 });
 app.post("/api/auth/verify", express.json({ limit: "8kb" }), async (req, res) => {
+  if (!authOriginAllowed(req)) return res.status(403).json({ error: "Wallet sign-in must be completed from the official app domain." });
   if (!db) return res.status(503).json({ error: "Wallet sign-in is temporarily unavailable because the account database is not connected." });
   if (authRateLimited(req, "verify", 10, 60_000)) return res.status(429).json({ error: "Too many verification attempts. Please wait a minute." });
   const address = String(req.body?.address || "");
