@@ -1,133 +1,222 @@
 # Solana Longtail Radar
 
-A Solana market-discovery dashboard built for the **Long Tail: A Solana Hackathon**.
+**Find the signal in Solana's long tail.** Longtail Radar is a research dashboard for discovering Solana DEX pools and studying how their observed liquidity changes over time.
 
-It combines CoinGecko global market benchmarks with Solana DEX pool discovery and liquidity observations, plus read-only Solana mainnet telemetry.
+It combines CoinGecko market data, CoinGecko/GeckoTerminal Solana pool data, read-only Solana mainnet telemetry and a PostgreSQL observation history. The goal is to make the less-visible part of the Solana market easier to explore without presenting incomplete observations as certainty.
 
-## Features
+- **Live app:** https://solana-longtail-radar.onrender.com
+- **GitHub:** https://github.com/lexandermbila-code/long-tail-solana
+- **Hackathon:** [Long Tail — Analytics, Data & Media](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/)
+- **Organiser overview:** [Long Tail: A Solana Hackathon](https://superteam.fun/earn/hackathon/long-tail)
 
-- First-visit guided dashboard tour with section-by-section explanations, skip controls and replay from the top bar.
-- Light and dark appearance modes with a remembered browser preference.
+## The problem
 
-- Global market capitalization, 24-hour volume and Bitcoin dominance.
-- SOL price and 24-hour movement.
-- Market-watch table with prices, market caps and 7-day sparklines.
-- Live Solana mainnet telemetry (slot, block height, epoch progress and recent average TPS) queried through Solana JSON-RPC.
-- Trending Solana liquidity pools with price, 24-hour volume and liquidity.
-- New-pool registry with six-hour-per-pool liquidity snapshots while the service is awake.
-- Liquidity survival cohorts at 24 hours, 48 hours, 7 days and 30 days, measured from each pool's first valid positive-liquidity baseline.
-- DEX-level median retention comparisons with measured-versus-eligible sample counts.
-- Searchable, filterable pool research table and downloadable full-registry CSV dataset.
-- Collector status showing snapshot coverage, due pools, retry backoff and refresh errors.
-- Data Confidence & Coverage panel for snapshot freshness, repeated-observation coverage, valid baselines, refresh errors and 7D/30D cohort maturity.
-- Personal Pool Watchlist with browser-saved pools, recent saved-liquidity history, interval changes and compact trend lines.
-- Shareable Research Pages with persistent, read-only report snapshots, unique public links, print/PDF and copy-link actions.
-- Pool search by token, symbol or pool address.
-- Server-side CoinGecko requests, API-key protection and a 60-second in-memory cache.
+Market dashboards tend to make the largest assets easy to find. Smaller and newer Solana pools can be harder to follow, and a single liquidity snapshot cannot explain whether liquidity is holding, changing sharply or simply has not been observed again.
 
-## Requirements
+Longtail Radar brings discovery, repeat observations, cohort analysis and research exports into one place. It is designed for researchers, ecosystem analysts and people exploring Solana's long-tail markets.
 
+## What it does
+
+### Market and network overview
+- Global crypto market capitalisation, 24-hour volume and Bitcoin dominance.
+- SOL price and market movement.
+- Market-watch and category/narrative context.
+- Solana mainnet pulse: confirmed slot, block height, epoch progress and recent average TPS.
+
+### Solana pool discovery
+- Trending Solana pools with pool, DEX, token, liquidity and volume context.
+- Search by token name, symbol or pool address.
+- A persistent registry of discovered pools and their saved liquidity observations.
+- Searchable and filterable pool research table, with copy-address and source links.
+
+### Launchpad survival study
+- Liquidity observations at 24 hours, 48 hours, 7 days and 30 days after a pool's first valid positive-liquidity baseline.
+- Cohort and DEX comparisons using medians and measured-versus-eligible sample counts.
+- A DEX survival leaderboard. A DEX is ranked only after at least five pools have measured observations for that milestone; smaller samples are labelled provisional or awaiting data.
+- Downloadable full-registry CSV research dataset.
+
+### Liquidity Shock Detector
+- Finds large changes between consecutive saved liquidity observations for the same pool.
+- Adjustable percentage threshold, lookback period and minimum previous-liquidity floor.
+- Separates liquidity drops from recoveries and shows the two observation timestamps.
+- Includes later zero-liquidity observations when the previous saved observation was positive.
+
+**Important:** these are changes between periodic saved observations, not real-time alerts. Movements between snapshots can be missed.
+
+### Data confidence and coverage
+- Shows how many pools have valid baselines and repeat observations.
+- Reports freshness bands, stale/unobserved pools, refresh errors and cohort maturity.
+- Helps readers judge the coverage and age of the dataset instead of treating every metric as equally complete.
+
+### Research tools
+- Personal pool watchlist saved in the visitor's browser.
+- Research report generator with DEX, pool and period filters.
+- Daily median-liquidity series, sample sizes, methodology and limitations.
+- TXT, JSON, CSV and print/save-to-PDF exports.
+- Public, read-only share links for immutable report snapshots.
+
+### Radar AI and guided navigation
+- Radar AI answers supported questions using the saved research database, including retention, DEX comparisons, observed liquidity and data limitations.
+- Its current implementation is **data-grounded and rule-based**, not a general-purpose generative LLM.
+- A guided tour, plain-language explanations, light/dark theme and page-based navigation help new users explore the dashboard.
+
+## Hackathon-window work
+
+The project was built and expanded during the 1–15 December 2026 hackathon window. The clearest separately identifiable feature added during that window is the **Liquidity Shock Detector**, implemented on 12 December 2026. It compares consecutive saved pool observations and exposes significant liquidity drops and recoveries with their observation times and filters.
+
+Other hackathon-window work includes the pool survival study and DEX leaderboard, data-confidence panel, research report generator, shareable research pages, export centre, Radar AI research assistant and multi-page workspace navigation. These are working product features, not mock-ups.
+
+## How CoinGecko is used
+
+CoinGecko data is a core input to the product, not just a logo or decorative market ticker.
+
+The server makes authenticated requests to the CoinGecko API for:
+- `/global` — global market capitalisation, volume and dominance.
+- `/coins/markets` — market prices, market caps, 24-hour movement and 7-day sparklines for the market-watch view.
+- `/coins/categories` — category-level market context used by the narrative view.
+- `/onchain/networks/solana/trending_pools` — trending Solana DEX pools.
+- `/onchain/search/pools` — Solana pool search.
+
+The on-chain pool endpoints are CoinGecko's GeckoTerminal-powered data. Pool discovery, pool metadata, token/pool context, liquidity and volume observations come from these CoinGecko endpoints. The server uses the configured CoinGecko API base URL and sends the key in the appropriate request header; the key is never sent to the browser. Successful API responses are cached in memory for 60 seconds to reduce repeated upstream calls.
+
+CoinGecko attribution is displayed in the dashboard footer. See the [CoinGecko API attribution guidance](https://www.coingecko.com/en/api).
+
+## How Solana is used
+
+Longtail Radar separately queries the **Solana mainnet-beta JSON-RPC** endpoint for:
+- `getSlot` — confirmed slot.
+- `getBlockHeight` — confirmed block height.
+- `getEpochInfo` — epoch and epoch progress.
+- `getRecentPerformanceSamples` — recent transaction samples used to calculate an average TPS figure.
+
+This is a direct, read-only Solana network integration. It provides live network context alongside the CoinGecko-powered Solana pool research. It does **not** connect a wallet, sign transactions, submit transactions, or execute trades. Pool discovery and liquidity figures are from CoinGecko/GeckoTerminal, not from the RPC telemetry endpoint.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Researcher in browser] --> W[Longtail Radar web UI]
+  W --> A[Express API on Render]
+  A --> CG[CoinGecko API]
+  A --> GT[CoinGecko on-chain pool data / GeckoTerminal]
+  A --> RPC[Solana mainnet-beta JSON-RPC]
+  A <--> DB[(Render PostgreSQL)]
+  DB --> A
+  A --> W
+```
+
+- **Frontend:** HTML, CSS and browser JavaScript, served by Express.
+- **Backend:** Node.js 20+ and Express.
+- **Persistence:** PostgreSQL stores the pool registry, liquidity snapshots and shared report snapshots.
+- **Hosting:** Render web service and Render PostgreSQL.
+- **External data:** CoinGecko API / GeckoTerminal and Solana mainnet-beta JSON-RPC.
+
+The CoinGecko API key, database connection string and collector token are server-side environment variables. Do not put real credentials in frontend files, screenshots, documentation or Git commits.
+
+## Data methodology and limitations
+
+### Pool observations
+- The registry stores pool discovery time separately from the first valid positive-liquidity baseline time.
+- A pool's baseline is its first recorded positive-liquidity observation.
+- Each pool is eligible for a new saved liquidity snapshot no more than once every six hours.
+- A collection pass is scheduled every 15 minutes while the web service is running. Render's free service can suspend during inactivity, so this is not a guarantee of continuous collection.
+- The system refreshes a bounded batch of tracked pools per pass. Failed pool refreshes are recorded and do not stop other pool refreshes.
+- No liquidity history from before tracking began is inferred.
+
+### Retention cohorts
+For a milestone, the calculation selects the first saved snapshot at or after 24 hours, 48 hours, 7 days or 30 days from the positive-liquidity baseline timestamp. Retention is:
+
+`observed liquidity at milestone / baseline liquidity × 100`
+
+A pool is only measured when the milestone has elapsed and a qualifying snapshot exists. Eligible does not mean measured. Medians and rankings should always be read alongside their sample counts.
+
+### Liquidity shocks
+A shock is a percentage change between consecutive saved snapshots for one pool. The event is timestamped at the later observation. The detector is not a streaming alert service; it cannot reveal every movement that happened between observations.
+
+### Reading the data responsibly
+- A last-observed value is not necessarily a live quote or executable liquidity.
+- Thin or immature cohorts can produce unstable comparisons.
+- Snapshot gaps, upstream API failures and free-service sleep periods affect coverage.
+- A liquidity change does not establish why it happened.
+- The dashboard does not audit token contracts, prove pool safety or make buy/sell recommendations.
+- Radar AI summarises supported database queries; it does not independently verify contract security or predict prices.
+
+## Run locally
+
+### Requirements
 - Node.js 20 or later.
-- A CoinGecko Analyst API key with access to the endpoints used by the app.
+- A CoinGecko API key with access to the endpoints used by the app.
+- PostgreSQL for persistent pool tracking, snapshots, report generation and share links. The market overview and read-only network panel can run without the research database, but persistence-backed features will be unavailable.
 
-## Local setup
-
-1. Clone this repository.
+### Setup
+1. Clone the repository.
 2. Install dependencies:
-
    ```bash
    npm install
    ```
-
 3. Copy `.env.example` to `.env`.
-4. Set `COINGECKO_API_KEY` in `.env`. Never commit your real key.
-5. Start the app:
-
+4. Add your CoinGecko API key and, if using persistence, your PostgreSQL connection string. Generate a private random value for `COLLECTOR_TOKEN` if you intend to call the protected collector endpoint.
+5. Start the server:
    ```bash
    npm start
    ```
+6. Open [http://localhost:3000](http://localhost:3000).
 
-6. Open http://localhost:3000.
+### Environment variables
 
-For a local `.env` file, install and use a dotenv loader if desired, or export the variables in your shell before starting Node. Render injects environment variables directly into the service process.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `COINGECKO_API_KEY` | Yes for market/pool API data | Secret CoinGecko API key. Never expose it to the browser. |
+| `COINGECKO_BASE_URL` | No | Defaults to `https://pro-api.coingecko.com/api/v3`. Use a base URL that matches your key type. |
+| `DATABASE_URL` | For persistence features | PostgreSQL connection string. |
+| `COLLECTOR_TOKEN` | For protected manual collection | Private bearer token for `POST /api/solana/collector/run`. |
+| `PORT` | No | HTTP port; defaults to `3000`. |
 
-## Environment variables
-
-| Variable | Description |
-| --- | --- |
-| `COINGECKO_API_KEY` | Secret CoinGecko API key |
-| `COINGECKO_BASE_URL` | Defaults to the CoinGecko Pro API base URL |
-| `PORT` | Server port; defaults to 3000 |
-
-The default base URL and authentication header are configured for a paid/Analyst key. Do not switch to the Demo API host unless your key is a Demo key.
+The default CoinGecko base URL and authentication header are configured for a paid/Analyst key. Do not switch to the Demo API host unless the configured key is a Demo key.
 
 ## API routes
 
-- `GET /api/health` — server and key-configuration status (does not expose the key).
-- `GET /api/overview` — global market data and coin markets.
-- `GET /api/solana/network` — read-only Solana mainnet slot, block height, epoch progress and recent performance samples.
-- `GET /api/solana/trending-pools` — trending Solana pools.
-- `GET /api/solana/new-pools` — collect the latest new pools and record snapshots when PostgreSQL is configured.
-- `GET /api/solana/survival` — tracked pool cohorts, pool-level milestones and DEX comparisons.
-- `GET /api/solana/survival.csv` — full tracked-pool research export with milestone observations and retention percentages.
-- `GET /api/solana/collector-status` — collection coverage, due queue, retry state and latest snapshot time.
-- `GET /api/solana/data-confidence` — freshness bands, repeat-observation coverage, valid baselines, refresh errors and cohort maturity.
-- `GET /api/solana/watchlist?addresses=...` — saved registry pools and up to 30 recent liquidity snapshots per selected pool.
-- `POST /api/research/share` — publish a generated report snapshot and return its public link.
-- `GET /api/research/share/:id` — retrieve a published report snapshot.
-- `GET /research/share/:id` — responsive public report page.
-- `GET /api/solana/pools?q=...` — search Solana pools.
+| Route | Purpose |
+| --- | --- |
+| `GET /api/health` | Reports API-key and database configuration status without exposing credentials. |
+| `GET /api/overview` | CoinGecko global market data and coin markets. |
+| `GET /api/narratives` | CoinGecko category market context. |
+| `GET /api/solana/network` | Read-only Solana mainnet slot, block height, epoch and recent performance samples. |
+| `GET /api/solana/trending-pools` | Trending Solana pools from CoinGecko on-chain data. |
+| `GET /api/solana/pools?q=...` | Search Solana pools. |
+| `GET /api/solana/new-pools` | Discover new pools and record observations. |
+| `GET /api/solana/survival` | Tracked-pool cohorts, milestone observations and DEX comparisons. |
+| `GET /api/solana/survival-leaderboard` | DEX survival rankings with minimum-sample handling. |
+| `GET /api/solana/liquidity-shocks` | Consecutive-observation liquidity changes. |
+| `GET /api/solana/data-confidence` | Freshness, repeat-observation coverage, baselines and cohort maturity. |
+| `GET /api/solana/collector-status` | Collection coverage, due queue, retry state and latest snapshot time. |
+| `POST /api/solana/collector/run` | Protected manual collection trigger; requires a bearer token. |
+| `GET /api/solana/survival.csv` | Full tracked-pool CSV dataset. |
+| `GET /api/solana/watchlist?addresses=...` | Saved pool details and recent observations for browser-saved addresses. |
+| `GET /api/research/options` | Research report filter options. |
+| `POST /api/research/report` | Generate a database-backed research report. |
+| `POST /api/research/share` | Publish an immutable report snapshot. |
+| `GET /api/research/share/:id` | Retrieve a published report snapshot. |
+| `GET /research/share/:id` | Public, read-only report page. |
+| `POST /api/radar/analyze` | Data-grounded research explanations and analyses. |
 
 ## Deploy on Render
 
-Create a Node web service connected to this repository:
-
+The production service is configured with:
 - Build command: `npm install`
 - Start command: `npm start`
-- Add environment variable `COINGECKO_API_KEY` in the Render service's Environment settings.
-- Keep the key out of GitHub files and frontend JavaScript.
+- Node runtime.
+- Environment variables configured in the Render dashboard.
+- A PostgreSQL database for persistent research observations.
 
-## Data attribution
+For a new deployment, create a Node web service connected to this repository, provision PostgreSQL, and set `COINGECKO_API_KEY`, `COINGECKO_BASE_URL`, `DATABASE_URL` and a private `COLLECTOR_TOKEN` in the service environment. Never commit production values.
 
-Market and on-chain data provided by [CoinGecko](https://www.coingecko.com/en/api). Solana pool discovery and liquidity observations are supplied by CoinGecko's GeckoTerminal data; live network telemetry is queried separately from Solana mainnet-beta JSON-RPC.
+## Demo, screenshots and submission
 
-## Liquidity-survival methodology
+See [the hackathon demo walkthrough and screenshot capture checklist](docs/HACKATHON-SUBMISSION.md) for a concise recording plan, the recommended 2–4 screenshots and the final submission checks.
 
-The registry preserves when a pool was first discovered (`first_seen_at`) separately from when its first valid positive-liquidity baseline was observed (`baseline_observed_at`). Retention milestones are measured from that baseline timestamp, not from discovery time. For each milestone, the calculation uses the first saved snapshot at or after the milestone. Pools without a valid positive baseline are not included in retention medians until a baseline is available. Snapshot collection is scheduled every 15 minutes while the web service is running, but each pool is refreshed no more than once every six hours. Render's free service may suspend during inactivity, so this schedule does not guarantee continuous collection. No pre-tracking liquidity history is inferred.
+The Analytics, Data & Media track requests a working live demo, a public GitHub repository, a demo video of up to three minutes, a README with setup and data-source explanations, and two to four screenshots or a GIF. Before submitting, make sure the repository visibility is public and the video is viewable by anyone with the link.
 
-## Solana integration
+## License and attribution
 
-The app includes a read-only integration with Solana mainnet-beta JSON-RPC for live slot, block-height, epoch and recent performance telemetry. It does not connect wallets, sign transactions or submit on-chain actions. Pool discovery and pool-liquidity observations are supplied by CoinGecko/GeckoTerminal; the Solana RPC panel is a separate direct mainnet telemetry integration.
-
-## Hackathon submission checklist
-
-- [ ] Confirm API access for all endpoints used.
-- [ ] Deploy a working public demo.
-- [ ] Add screenshots or a short product GIF.
-- [ ] Record a demo video (maximum 3 minutes, per track instructions).
-- [ ] Make the repository public before submission.
-- [ ] Verify the README, environment setup and CoinGecko attribution.
-
-
-## Data confidence and coverage
-
-The Data Confidence & Coverage endpoint describes the state of the saved research dataset rather than assigning a financial or predictive score. Freshness is measured from each pool's latest saved snapshot: fresh means within 12 hours, aging means 12–24 hours, and stale or unobserved means older than 24 hours or no snapshot. Repeat-observation coverage counts pools with at least two saved snapshots. Cohort maturity counts pools whose positive-liquidity baseline is old enough to qualify for a 7-day or 30-day checkpoint; it does not imply that the checkpoint has already been measured. These thresholds are descriptive and should be read alongside the six-hour per-pool collection interval and possible free-service sleep periods.
-
-
-## Personal pool watchlist
-
-The watchlist stores up to 25 pool addresses in the visitor's browser local storage; it does not require an account or add personal watchlist records to the shared database. Saved pool details and up to 30 most recent recorded liquidity snapshots are loaded from the research registry. The displayed change compares the two latest saved observations and is not a real-time alert or trade signal. Clearing browser storage removes the local saved list.
-
-
-## Shareable research pages
-
-Generated reports can be published as immutable, read-only snapshots with a random 12-character public identifier. The report is stored in the `shared_research_reports` PostgreSQL table and served at `/research/share/:id`. Anyone with the link can view its report data, charts, sample sizes, methodology and limitations, and print or save it as PDF. A small in-memory per-IP creation limit reduces casual abuse; it is not a substitute for a managed rate limiter. Public report links are not indexed by search engines. Do not include private or sensitive information in reports intended for sharing. Links currently have no expiry or revoke control.
-
-
-## Research Insights Export Center
-
-The Research Reports workspace includes an export center for the full tracked-pool CSV, a readable TXT summary of the latest generated report, the structured report JSON, public share-link creation and print/save PDF. Report-specific exports become available after a report is generated. The full CSV is generated by the existing `/api/solana/survival.csv` endpoint and includes registry, baseline, snapshot-count and 24H/48H/7D/30D observation and retention fields. All exports reflect saved research observations; they are not live quotes.
-
-## Workspace navigation
-
-The dashboard is organized into direct page views with shareable hash routes: Overview, Network pulse, Market analytics, Launchpad survival, Liquidity shocks, My watchlist, Data confidence, Pool discovery, Research reports, and Radar AI. Navigation works on desktop and mobile, supports browser back/forward and deep links, and keeps existing data panels mounted so their controls and data loaders continue to work. Learn & Q&A remains available as a separate guide page.
+CoinGecko market and on-chain pool data are provided by [CoinGecko](https://www.coingecko.com/en/api). Solana network telemetry is queried separately from the public Solana mainnet-beta JSON-RPC endpoint. Product names and third-party marks belong to their respective owners.
