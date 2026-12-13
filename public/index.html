@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#F7F8FC" />
   <meta name="description" content="Discover Solana's long tail with market analytics and on-chain liquidity data powered by CoinGecko." />
-  <title>Longtail Radar — Solana Market Intelligence</title>
+  <title>Solana Longtail Intelligence — Solana Market Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="#"><span class="brand-mark">L</span><span>LONGTAIL<span class="brand-muted">RADAR</span></span></a>
+      <a class="brand" href="#"><span class="brand-mark">S</span><span>SOLANA LONGTAIL<span class="brand-muted">INTELLIGENCE</span></span></a>
       <div class="side-label">WORKSPACE</div>
       <a class="nav-item active" data-page-target="overview" href="#page-overview"><span>◫</span> Overview</a>
       <a class="nav-item" data-page-target="network" href="#page-network"><span>◎</span> Network pulse</a>
@@ -31,13 +31,13 @@
       <div class="sidebar-bottom">
         <div class="network-pill"><img src="https://cdn.simpleicons.org/solana/9945FF" alt="Solana logo"><span>Solana ecosystem</span></div>
         <div class="sidebar-note">Market intelligence for the assets beyond the headlines.</div>
-        <div class="coingecko-mark">DATA PROVIDED BY <strong>COINGECKO</strong></div>
+        <div class="coingecko-mark"><a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">MARKET DATA BY <strong>COINGECKO</strong></a></div>
       </div>
     </aside>
 
     <main class="main-content">
       <header class="topbar">
-        <div class="mobile-brand"><span class="brand-mark">L</span> LONGTAIL RADAR</div>
+        <div class="mobile-brand"><span class="brand-mark">S</span> SOLANA LONGTAIL</div>
         <div class="breadcrumb" id="page-breadcrumb">WORKSPACE <span>/</span> OVERVIEW</div>
         <div class="top-actions"><span class="live-dot"></span><span id="last-updated">Connecting to market data</span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark</span></button><button id="refresh-btn" class="refresh-btn" title="Refresh data">↻ <span>Refresh</span></button></div>
       </header>
@@ -58,7 +58,7 @@
 
       <section class="getting-started" aria-labelledby="getting-started-title">
         <div class="getting-started-heading">
-          <div><div class="eyebrow">A QUICK TOUR</div><h2 id="getting-started-title">New to Longtail Radar?</h2><p>Start with these three simple steps. You can explore without connecting a wallet.</p></div>
+          <div><div class="eyebrow">A QUICK TOUR</div><h2 id="getting-started-title">New to Solana Longtail Intelligence?</h2><p>Start with these three simple steps. You can explore without connecting a wallet.</p></div>
           <a class="guide-link" href="#page-survival" data-page-target="survival">Go to pool research ↓</a>
         </div>
         <div class="guide-grid">
@@ -76,7 +76,7 @@
       </section>
 
       
-<section class="learn-promo" aria-label="Learn about Longtail Radar"><div><span class="eyebrow">LEARN THE MARKET</span><h2>New to the long tail?</h2><p>Explore six short Q&A guides to liquidity, pools and how Longtail Radar reads the market.</p></div><a href="/blog.html">Explore the Q&A blog <span aria-hidden="true">↗</span></a></section>
+<section class="learn-promo" aria-label="Learn about Solana Longtail Intelligence"><div><span class="eyebrow">LEARN THE MARKET</span><h2>New to the long tail?</h2><p>Explore six short Q&A guides to liquidity, pools and how Solana Longtail Intelligence reads the market.</p></div><a href="/blog.html">Explore the Q&A blog <span aria-hidden="true">↗</span></a></section>
       </div>
 <div class="page-view" id="page-network" data-page-view="network" aria-label="Network pulse">
 <section class="section-block" id="network">
@@ -207,7 +207,7 @@
           <label><span>PERIOD</span><select id="report-period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="1">Last 24 hours</option><option value="all">All available history</option></select></label>
           <button class="report-generate" type="submit">Generate report ↗</button>
         </form>
-        <div id="research-report-output" class="research-report-output"><div class="report-empty"><span>▤</span><strong>Your research report will appear here</strong><p>Select a DEX, pool or period, then generate a report from the saved observations.</p></div></div>
+        <div id="research-report-output" class="research-report-output"><div class="report-empty"><span>▤</span><strong>Your research report will appear here</strong><p>Select a DEX, pool or period, then generate a report from the saved observations.</p></div></div><p class="source-attribution">Research dataset source: on-chain pool data provided by <a href="https://www.geckoterminal.com/" target="_blank" rel="noopener noreferrer">GeckoTerminal</a>.</p>
       </section>
       
 </div>
@@ -215,7 +215,7 @@
 <section class="section-block" id="pools">
         <div class="section-heading"><div><div class="eyebrow">ON-CHAIN DISCOVERY</div><h2>Trending Solana pools</h2><p>A trading pool is where two assets can be swapped. Browse active pools or search for one you already know.</p></div><span class="section-index">02 / DISCOVER</span></div>
         <div class="pool-toolbar"><div class="pool-tabs"><button class="tab active" data-pool-tab="trending">Trending</button><button class="tab" data-pool-tab="search">Search pools</button></div><form id="pool-search" class="search-form"><input id="pool-query" placeholder="Search token, symbol or pool address" autocomplete="off"><button type="submit">Search ↗</button></form></div>
-        <div id="pool-grid" class="pool-grid"><div class="loading-card">Loading Solana pool data<span class="loading-bar"></span></div></div>
+        <div id="pool-grid" class="pool-grid"><div class="loading-card">Loading Solana pool data<span class="loading-bar"></span></div></div><p class="source-attribution">On-chain data provided by <a href="https://www.geckoterminal.com/" target="_blank" rel="noopener noreferrer">GeckoTerminal</a>.</p>
       </section>
 
       
@@ -225,7 +225,7 @@
   <div class="ai-page-card"><div class="ai-page-icon">◎</div><div><h2>Your research assistant</h2><p>Radar AI answers using the dashboard's saved research data. It is a data-grounded assistant, not a general-purpose live market oracle.</p><button type="button" class="report-generate" id="open-radar-ai-page">Open Radar AI ↗</button></div></div>
   <div class="ai-page-hints"><article><strong>Ask & explain</strong><span>Understand liquidity retention, tracked pools and how to read the dashboard.</span></article><article><strong>Analyse data</strong><span>Review DEX comparisons, cohort results and data-quality limitations.</span></article></div>
 </section>
-<footer><span>LONGTAIL RADAR <span class="footer-sep">/</span> BUILT FOR THE SOLANA ECOSYSTEM</span><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko ↗</a></footer>
+<footer><span>SOLANA LONGTAIL INTELLIGENCE <span class="footer-sep">/</span> BUILT FOR THE SOLANA ECOSYSTEM</span><span>Market data by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">CoinGecko</a> · On-chain data by <a href="https://www.geckoterminal.com/" target="_blank" rel="noopener noreferrer">GeckoTerminal</a></span></footer>
     </main>
   </div>
 
@@ -253,7 +253,7 @@
   <aside id="radar-guide-widget" class="radar-guide-widget" aria-label="Radar Guide">
     <section id="radar-guide-panel" class="radar-guide-panel" hidden aria-live="polite">
       <header class="radar-guide-header"><span class="radar-guide-avatar">◎</span><div><strong>Radar Guide</strong><small>Your dashboard companion</small></div><button id="radar-guide-close" type="button" aria-label="Close guide">×</button></header>
-      <div class="radar-guide-body"><span class="radar-guide-context" id="radar-guide-context">DASHBOARD GUIDE</span><h3 id="radar-guide-title">Welcome to Longtail Radar</h3><p id="radar-guide-text">I can explain what you're looking at and how to use the data. Use the page navigation to explore each part of the dashboard. I can explain what each section shows.</p><div class="radar-guide-tip" id="radar-guide-tip">Tip: Start with the market snapshot, then explore liquidity retention.</div></div>
+      <div class="radar-guide-body"><span class="radar-guide-context" id="radar-guide-context">DASHBOARD GUIDE</span><h3 id="radar-guide-title">Welcome to Solana Longtail Intelligence</h3><p id="radar-guide-text">I can explain what you're looking at and how to use the data. Use the page navigation to explore each part of the dashboard. I can explain what each section shows.</p><div class="radar-guide-tip" id="radar-guide-tip">Tip: Start with the market snapshot, then explore liquidity retention.</div></div>
       <footer class="radar-guide-footer"><button id="radar-guide-prev" type="button">Previous</button><span id="radar-guide-count">1 / 7</span><button id="radar-guide-next" type="button">Next section →</button></footer>
     </section>
     <button id="radar-guide-toggle" class="radar-guide-toggle" type="button" aria-expanded="false" aria-controls="radar-guide-panel"><span class="radar-guide-bot-icon">◎</span><span class="radar-guide-toggle-label">Ask the guide</span><span class="radar-guide-pulse"></span></button>
