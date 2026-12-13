@@ -44,7 +44,7 @@
     ].filter(([, provider]) => provider && typeof provider.connect === "function" && typeof provider.signMessage === "function")
       .map(([name, provider]) => ({ name, provider, legacy: true }));
     const seen = new Set(standard.map((wallet) => wallet.name.toLowerCase()));
-    return [...standard, ...legacy.filter(([name]) => !seen.has(name.toLowerCase()))];
+    return [...standard, ...legacy.filter((wallet) => !seen.has(wallet.name.toLowerCase()))];
   }
 
   function showToast(message, isError = false) {
