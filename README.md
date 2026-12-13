@@ -1,4 +1,4 @@
-# Solana Solana Longtail Intelligence
+# Solana Longtail Intelligence
 
 **Find the signal in Solana's long tail.** Solana Longtail Intelligence is a research dashboard for discovering Solana DEX pools and studying how their observed liquidity changes over time.
 
