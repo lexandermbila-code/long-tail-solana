@@ -50,6 +50,18 @@ async function initDatabase() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       view_count INTEGER NOT NULL DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS auth_users (
+      wallet_address TEXT PRIMARY KEY,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS auth_sessions (
+      session_hash TEXT PRIMARY KEY,
+      wallet_address TEXT NOT NULL REFERENCES auth_users(wallet_address) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS auth_sessions_expiry_idx ON auth_sessions(expires_at);
     CREATE TABLE IF NOT EXISTS solana_pool_registry (
       pool_address TEXT PRIMARY KEY,
       pool_name TEXT,
@@ -1052,6 +1064,148 @@ app.post("/api/radar/analyze", express.json({limit:"8kb"}), async (req,res) => {
   }
 });
 
+
+/* Optional Solana wallet authentication: challenge signatures only, never transactions. */
+const authOrigin = process.env.APP_ORIGIN || "https://solana-longtail-radar.onrender.com";
+const authDomain = new URL(authOrigin).host;
+const authNonces = new Map();
+const authRateLimits = new Map();
+const AUTH_SESSION_SECONDS = 7 * 24 * 60 * 60;
+
+function decodeBase58(value) {
+  const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  if (typeof value !== "string" || !value || value.length > 100) throw new Error("Invalid base58 value");
+  let number = 0n;
+  for (const char of value) {
+    const digit = alphabet.indexOf(char);
+    if (digit < 0) throw new Error("Invalid base58 value");
+    number = number * 58n + BigInt(digit);
+  }
+  let hex = number === 0n ? "" : number.toString(16);
+  if (hex.length % 2) hex = "0" + hex;
+  const body = hex ? Buffer.from(hex, "hex") : Buffer.alloc(0);
+  let leading = 0;
+  while (leading < value.length && value[leading] === "1") leading++;
+  return Buffer.concat([Buffer.alloc(leading), body]);
+}
+function verifySolanaMessage(address, message, signatureBase64) {
+  const publicKeyBytes = decodeBase58(address);
+  const signature = Buffer.from(signatureBase64, "base64");
+  if (publicKeyBytes.length !== 32 || signature.length !== 64) return false;
+  const derPrefix = Buffer.from("302a300506032b6570032100", "hex");
+  const publicKey = crypto.createPublicKey({ key: Buffer.concat([derPrefix, publicKeyBytes]), format: "der", type: "spki" });
+  return crypto.verify(null, Buffer.from(message, "utf8"), publicKey, signature);
+}
+function getCookie(req, name) {
+  const raw = req.headers.cookie || "";
+  const item = raw.split(";").map(v => v.trim()).find(v => v.startsWith(name + "="));
+  return item ? decodeURIComponent(item.slice(name.length + 1)) : "";
+}
+function sessionCookie(token, maxAge) {
+  return "solana_longtail_session=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
+}
+function authRateLimited(req, key, limit, windowMs) {
+  const now = Date.now();
+  const id = key + ":" + (req.ip || req.socket.remoteAddress || "unknown");
+  const item = authRateLimits.get(id) || { start: now, count: 0 };
+  if (now - item.start > windowMs) { item.start = now; item.count = 0; }
+  item.count++;
+  authRateLimits.set(id, item);
+  return item.count > limit;
+}
+async function getAuthenticatedWallet(req) {
+  if (!db) return null;
+  const token = getCookie(req, "solana_longtail_session");
+  if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) return null;
+  const hash = crypto.createHash("sha256").update(token).digest("hex");
+  const result = await db.query(
+    "SELECT wallet_address FROM auth_sessions WHERE session_hash=$1 AND expires_at>NOW()",
+    [hash]
+  );
+  return result.rows[0]?.wallet_address || null;
+}
+app.get("/api/auth/nonce", (req, res) => {
+  if (!db) return res.status(503).json({ error: "Wallet sign-in is temporarily unavailable because the account database is not connected." });
+  if (authRateLimited(req, "nonce", 12, 60_000)) return res.status(429).json({ error: "Too many sign-in attempts. Please wait a minute." });
+  const address = String(req.query.address || "");
+  let publicKey;
+  try { publicKey = decodeBase58(address); } catch (_) { return res.status(400).json({ error: "Connect a valid Solana wallet first." }); }
+  if (publicKey.length !== 32) return res.status(400).json({ error: "Connect a valid Solana wallet first." });
+  const now = Date.now();
+  for (const [key, value] of authNonces) if (value.expiresAt <= now) authNonces.delete(key);
+  const nonce = crypto.randomBytes(18).toString("base64url");
+  const issuedAt = new Date(now).toISOString();
+  const expirationTime = new Date(now + 5 * 60_000).toISOString();
+  const message = authDomain + " wants you to sign in with your Solana account:\\n" +
+    address + "\\n\\n" +
+    "Sign in to Solana Longtail Intelligence. This request will not trigger a blockchain transaction or move funds.\\n\\n" +
+    "URI: " + authOrigin + "\\nVersion: 1\\nChain ID: mainnet\\nNonce: " + nonce +
+    "\\nIssued At: " + issuedAt + "\\nExpiration Time: " + expirationTime;
+  authNonces.set(nonce, { address, message, expiresAt: now + 5 * 60_000, ip: req.ip || "" });
+  res.setHeader("Cache-Control", "no-store");
+  res.json({
+    nonce,
+    message,
+    input: { domain: authDomain, address, statement: "Sign in to Solana Longtail Intelligence. This request will not trigger a blockchain transaction or move funds.", uri: authOrigin, version: "1", chainId: "mainnet", nonce, issuedAt, expirationTime }
+  });
+});
+app.post("/api/auth/verify", express.json({ limit: "8kb" }), async (req, res) => {
+  if (!db) return res.status(503).json({ error: "Wallet sign-in is temporarily unavailable because the account database is not connected." });
+  if (authRateLimited(req, "verify", 10, 60_000)) return res.status(429).json({ error: "Too many verification attempts. Please wait a minute." });
+  const address = String(req.body?.address || "");
+  const nonce = String(req.body?.nonce || "");
+  const signature = String(req.body?.signature || "");
+  const challenge = authNonces.get(nonce);
+  if (!challenge || challenge.expiresAt <= Date.now() || challenge.address !== address) {
+    authNonces.delete(nonce);
+    return res.status(401).json({ error: "This sign-in request has expired. Please try again." });
+  }
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(signature)) return res.status(400).json({ error: "Wallet signature format is invalid." });
+  let valid = false;
+  try { valid = verifySolanaMessage(address, challenge.message, signature); } catch (_) { valid = false; }
+  if (!valid) return res.status(401).json({ error: "Wallet signature could not be verified. No account was signed in." });
+  authNonces.delete(nonce);
+  try {
+    await db.query("INSERT INTO auth_users (wallet_address) VALUES ($1) ON CONFLICT (wallet_address) DO UPDATE SET last_login_at=NOW()", [address]);
+    const token = crypto.randomBytes(32).toString("base64url");
+    const hash = crypto.createHash("sha256").update(token).digest("hex");
+    await db.query("DELETE FROM auth_sessions WHERE expires_at<=NOW()");
+    await db.query("INSERT INTO auth_sessions (session_hash,wallet_address,expires_at) VALUES ($1,$2,NOW()+INTERVAL '7 days')", [hash,address]);
+    res.setHeader("Set-Cookie", sessionCookie(token, AUTH_SESSION_SECONDS));
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({ authenticated: true, walletAddress: address, expiresIn: AUTH_SESSION_SECONDS });
+  } catch (error) {
+    console.error("Wallet sign-in persistence failed:", error.message);
+    return res.status(500).json({ error: "Your wallet was verified, but the login session could not be saved. Please try again." });
+  }
+});
+app.get("/api/auth/me", async (req, res) => {
+  if (!db) return res.status(503).json({ error: "Account database is not connected." });
+  try {
+    const walletAddress = await getAuthenticatedWallet(req);
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ authenticated: Boolean(walletAddress), walletAddress: walletAddress || null });
+  } catch (error) {
+    console.error("Wallet session lookup failed:", error.message);
+    res.status(500).json({ error: "Could not check the wallet session." });
+  }
+});
+app.post("/api/auth/logout", express.json({ limit: "1kb" }), async (req, res) => {
+  if (!db) return res.status(503).json({ error: "Account database is not connected." });
+  try {
+    const token = getCookie(req, "solana_longtail_session");
+    if (/^[A-Za-z0-9_-]{40,100}$/.test(token)) {
+      const hash = crypto.createHash("sha256").update(token).digest("hex");
+      await db.query("DELETE FROM auth_sessions WHERE session_hash=$1", [hash]);
+    }
+    res.setHeader("Set-Cookie", sessionCookie("", 0));
+    res.json({ authenticated: false });
+  } catch (error) {
+    console.error("Wallet logout failed:", error.message);
+    res.status(500).json({ error: "Could not end the wallet session." });
+  }
+});
+
 app.get("/health",(_req,res) => res.status(200).json({status:"ok"}));
 
 app.get("*",(_req,res) => res.sendFile(path.join(__dirname,"public","index.html")));
@@ -1069,12 +1223,12 @@ initDatabase().then(() => {
     }, interval);
     console.log(`Pool collection scheduled every 15 minutes while this service is running; up to ${TRACKED_POOL_REFRESH_BATCH} previously tracked pools are refreshed per run with ${POOL_REFRESH_CONCURRENCY} concurrent requests and a six-hour per-pool snapshot interval.`);
   }
-  const server = app.listen(PORT,"0.0.0.0",() => console.log(`Solana Longtail Radar running on port ${PORT}; database ${db ? "ready" : "not configured"}`));
+  const server = app.listen(PORT,"0.0.0.0",() => console.log(`Solana Longtail Intelligence running on port ${PORT}; database ${db ? "ready" : "not configured"}`));
   server.keepAliveTimeout = 120000;
   server.headersTimeout = 125000;
 }).catch(error => {
   console.error("Database initialization failed:",error.message);
-  const server = app.listen(PORT,"0.0.0.0",() => console.log(`Solana Longtail Radar running on port ${PORT}; database initialization failed`));
+  const server = app.listen(PORT,"0.0.0.0",() => console.log(`Solana Longtail Intelligence running on port ${PORT}; database initialization failed`));
   server.keepAliveTimeout = 120000;
   server.headersTimeout = 125000;
 });
