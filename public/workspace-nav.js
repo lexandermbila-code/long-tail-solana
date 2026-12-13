@@ -1,0 +1,12 @@
+(() => {
+  const pageNames={overview:"Overview",network:"Network pulse",analytics:"Market analytics",survival:"Launchpad survival",pools:"Pool discovery",reports:"Research reports","radar-ai":"Radar AI","data-confidence":"Data confidence",shocks:"Liquidity shocks",watchlist:"My watchlist"};
+  const legacy={overview:"overview",network:"network",narratives:"analytics",markets:"analytics",survival:"survival","liquidity-shocks":"shocks","pool-watchlist":"watchlist","data-confidence":"data-confidence",reports:"reports",pools:"pools",shocks:"shocks",watchlist:"watchlist"};
+  const valid=new Set(Object.keys(pageNames)),links=[...document.querySelectorAll("[data-page-target]")],views=[...document.querySelectorAll("[data-page-view]")],crumb=document.getElementById("page-breadcrumb");
+  function resolve(hash){const key=(hash||"").replace(/^#/,"");if(key.startsWith("page-")&&valid.has(key.slice(5)))return{page:key.slice(5)};if(legacy[key])return{page:legacy[key],target:key};const el=key&&document.getElementById(key),owner=el?.closest("[data-page-view]");return owner?{page:owner.dataset.pageView,target:key}:{page:"overview"};}
+  function show(page,target,push=false){if(!valid.has(page))page="overview";views.forEach(v=>{const on=v.dataset.pageView===page;v.classList.toggle("active",on);v.hidden=!on;v.setAttribute("aria-hidden",String(!on));});links.forEach(a=>{const on=a.dataset.pageTarget===page;a.classList.toggle("active",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});if(crumb)crumb.innerHTML='WORKSPACE <span>/</span> '+pageNames[page].toUpperCase();document.title=pageNames[page]+" · Longtail Radar";if(push)history.pushState({page},"","#page-"+page);window.scrollTo({top:0,behavior:"instant"});if(target)requestAnimationFrame(()=>{const el=document.getElementById(target);if(el?.closest("[data-page-view]")?.dataset.pageView===page)el.scrollIntoView({behavior:"smooth",block:"start"});});}
+  links.forEach(a=>a.addEventListener("click",e=>{e.preventDefault();show(a.dataset.pageTarget,null,true);}));
+  window.addEventListener("hashchange",()=>{const r=resolve(location.hash);show(r.page,r.target);});
+  window.addEventListener("popstate",()=>{const r=resolve(location.hash);show(r.page,r.target);});
+  document.getElementById("open-radar-ai-page")?.addEventListener("click",()=>document.getElementById("radar-ai-toggle")?.click());
+  const first=resolve(location.hash);show(first.page,first.target);
+})();

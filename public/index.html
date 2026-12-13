@@ -17,12 +17,16 @@
     <aside class="sidebar">
       <a class="brand" href="#"><span class="brand-mark">L</span><span>LONGTAIL<span class="brand-muted">RADAR</span></span></a>
       <div class="side-label">WORKSPACE</div>
-      <a class="nav-item active" href="#overview"><span>◫</span> Market overview</a>
-      <a class="nav-item" href="#network"><span>◎</span> Network pulse</a>
-      <a class="nav-item" href="#survival"><span>⌁</span> Pool survival study</a>
-      <a class="nav-item" href="#pools"><span>⌁</span> Solana pools</a>
-      <a class="nav-item" href="#markets"><span>▥</span> Market watch</a>
-      <a class="nav-item" href="#reports"><span>▤</span> Research reports</a>
+      <a class="nav-item active" data-page-target="overview" href="#page-overview"><span>◫</span> Overview</a>
+      <a class="nav-item" data-page-target="network" href="#page-network"><span>◎</span> Network pulse</a>
+      <a class="nav-item" data-page-target="analytics" href="#page-analytics"><span>▥</span> Market analytics</a>
+      <a class="nav-item" data-page-target="survival" href="#page-survival"><span>⌁</span> Launchpad survival</a>
+      <a class="nav-item" data-page-target="shocks" href="#page-shocks"><span>↕</span> Liquidity shocks</a>
+      <a class="nav-item" data-page-target="watchlist" href="#page-watchlist"><span>☆</span> My watchlist</a>
+      <a class="nav-item" data-page-target="data-confidence" href="#page-data-confidence"><span>◉</span> Data confidence</a>
+      <a class="nav-item" data-page-target="pools" href="#page-pools"><span>◈</span> Pool discovery</a>
+      <a class="nav-item" data-page-target="reports" href="#page-reports"><span>▤</span> Research reports</a>
+      <a class="nav-item" data-page-target="radar-ai" href="#page-radar-ai"><span>◎</span> Radar AI</a>
       <a class="nav-item" href="/blog.html"><span>✳</span> Learn & Q&A</a>
       <div class="sidebar-bottom">
         <div class="network-pill"><img src="https://cdn.simpleicons.org/solana/9945FF" alt="Solana logo"><span>Solana ecosystem</span></div>
@@ -34,11 +38,15 @@
     <main class="main-content">
       <header class="topbar">
         <div class="mobile-brand"><span class="brand-mark">L</span> LONGTAIL RADAR</div>
-        <div class="breadcrumb">MARKETS <span>/</span> OVERVIEW</div>
+        <div class="breadcrumb" id="page-breadcrumb">WORKSPACE <span>/</span> OVERVIEW</div>
         <div class="top-actions"><span class="live-dot"></span><span id="last-updated">Connecting to market data</span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark</span></button><button id="refresh-btn" class="refresh-btn" title="Refresh data">↻ <span>Refresh</span></button></div>
       </header>
+      <nav class="mobile-page-nav" aria-label="Workspace pages">
+        <a class="active" data-page-target="overview" href="#page-overview">Overview</a><a data-page-target="network" href="#page-network">Network</a><a data-page-target="analytics" href="#page-analytics">Analytics</a><a data-page-target="survival" href="#page-survival">Survival</a><a data-page-target="shocks" href="#page-shocks">Shocks</a><a data-page-target="watchlist" href="#page-watchlist">Watchlist</a><a data-page-target="data-confidence" href="#page-data-confidence">Data</a><a data-page-target="pools" href="#page-pools">Pools</a><a data-page-target="reports" href="#page-reports">Reports</a><a data-page-target="radar-ai" href="#page-radar-ai">Radar AI</a>
+      </nav>
 
-      <section class="hero" id="overview">
+      <div class="page-view active" id="page-overview" data-page-view="overview" aria-label="Overview">
+<section class="hero" id="overview">
         <div>
           <div class="eyebrow"><span class="eyebrow-line"></span> SOLANA MARKET INTELLIGENCE</div>
           <h1>Find the signal<br><em>in the long tail.</em></h1>
@@ -51,12 +59,12 @@
       <section class="getting-started" aria-labelledby="getting-started-title">
         <div class="getting-started-heading">
           <div><div class="eyebrow">A QUICK TOUR</div><h2 id="getting-started-title">New to Longtail Radar?</h2><p>Start with these three simple steps. You can explore without connecting a wallet.</p></div>
-          <a class="guide-link" href="#survival">Go to pool research ↓</a>
+          <a class="guide-link" href="#page-survival" data-page-target="survival">Go to pool research ↓</a>
         </div>
         <div class="guide-grid">
-          <a class="guide-card" href="#overview"><span class="guide-number">01</span><span class="guide-title">Get the market picture</span><span class="guide-copy">Check the overall crypto market and SOL price before exploring individual pools.</span><span class="guide-action">View market overview ↗</span></a>
-          <a class="guide-card" href="#pools"><span class="guide-number">02</span><span class="guide-title">Discover Solana pools</span><span class="guide-copy">Browse trending trading pools or search for a token, symbol or pool address.</span><span class="guide-action">Explore pools ↗</span></a>
-          <a class="guide-card" href="#survival"><span class="guide-number">03</span><span class="guide-title">Study liquidity over time</span><span class="guide-copy">See which pools are being tracked and how their observed liquidity changes.</span><span class="guide-action">Open survival study ↗</span></a>
+          <a class="guide-card" href="#page-overview" data-page-target="overview"><span class="guide-number">01</span><span class="guide-title">Get the market picture</span><span class="guide-copy">Check the overall crypto market and SOL price before exploring individual pools.</span><span class="guide-action">View market overview ↗</span></a>
+          <a class="guide-card" href="#page-pools" data-page-target="pools"><span class="guide-number">02</span><span class="guide-title">Discover Solana pools</span><span class="guide-copy">Browse trending trading pools or search for a token, symbol or pool address.</span><span class="guide-action">Explore pools ↗</span></a>
+          <a class="guide-card" href="#page-survival" data-page-target="survival"><span class="guide-number">03</span><span class="guide-title">Study liquidity over time</span><span class="guide-copy">See which pools are being tracked and how their observed liquidity changes.</span><span class="guide-action">Open survival study ↗</span></a>
         </div>
         <p class="guide-footnote"><span>◎</span> Read-only research dashboard · No wallet connection or transaction required.</p>
       </section>
@@ -67,7 +75,11 @@
         <article class="metric-card sol-card"><div class="metric-top">SOL PRICE <span>◎</span></div><div class="metric-value" id="sol-price">—</div><div class="metric-foot" id="sol-change">Solana · 24h change</div></article>
       </section>
 
-      <section class="section-block" id="network">
+      
+<section class="learn-promo" aria-label="Learn about Longtail Radar"><div><span class="eyebrow">LEARN THE MARKET</span><h2>New to the long tail?</h2><p>Explore six short Q&A guides to liquidity, pools and how Longtail Radar reads the market.</p></div><a href="/blog.html">Explore the Q&A blog <span aria-hidden="true">↗</span></a></section>
+      </div>
+<div class="page-view" id="page-network" data-page-view="network" aria-label="Network pulse">
+<section class="section-block" id="network">
         <div class="section-heading"><div><div class="eyebrow">LIVE MAINNET TELEMETRY</div><h2>Solana network pulse</h2><p>A live snapshot of Solana network activity. This section only reads public network data.</p></div><span class="section-index" id="network-updated">WAITING FOR RPC</span></div>
         <div class="network-stats" id="network-stats">
           <article class="metric-card"><div class="metric-top">CURRENT SLOT</div><div class="metric-value">—</div><div class="metric-foot">Confirmed slot</div></article>
@@ -78,13 +90,23 @@
         <div class="survival-method" id="network-method">Connecting to Solana mainnet-beta RPC…</div>
       </section>
 
-      <section class="section-block" id="narratives">
+      
+</div>
+<div class="page-view" id="page-analytics" data-page-view="analytics" aria-label="Market analytics">
+<section class="section-block" id="narratives">
         <div class="section-heading"><div><div class="eyebrow">WHAT THE MARKET IS DOING</div><h2>Narrative pulse</h2><p>Crypto sectors ranked by market-cap movement, with a data-led daily read.</p></div><span class="section-index">01 / INTERPRET</span></div>
         <div id="narrative-note" class="insight-note">Loading market narrative…</div>
         <div id="narrative-grid" class="narrative-grid"><div class="loading-card">Comparing sector performance<span class="loading-bar"></span></div></div>
       </section>
 
-      <section class="section-block" id="survival">
+      <section class="section-block" id="markets">
+        <div class="section-heading"><div><div class="eyebrow">GLOBAL CONTEXT</div><h2>Market watch</h2><p>Follow larger cryptocurrencies to understand the wider market around Solana.</p></div><span class="section-index">03 / TRACK</span></div>
+        <div class="table-wrap"><table><thead><tr><th>ASSET</th><th>PRICE</th><th>24H</th><th>MARKET CAP</th><th>7D TREND</th></tr></thead><tbody id="market-table"><tr><td colspan="5" class="table-loading">Fetching market data…</td></tr></tbody></table></div>
+      </section>
+      
+</div>
+<div class="page-view" id="page-survival" data-page-view="survival" aria-label="Launchpad survival">
+<section class="section-block" id="survival">
         <div class="section-heading"><div><div class="eyebrow">LONGITUDINAL LIQUIDITY RESEARCH</div><h2>Launchpad survival study</h2><p>Follow newly discovered trading pools and compare their liquidity with the first value we recorded. No wallet connection is needed.</p></div><button id="collect-pools-btn" class="refresh-btn">＋ Collect new pools</button></div>
         <div class="survival-stats" id="survival-stats">
           <article class="metric-card"><div class="metric-top">POOLS TRACKED</div><div class="metric-value">—</div><div class="metric-foot">Building the first cohort</div></article>
@@ -102,24 +124,6 @@
             <div><span>SAVED SNAPSHOTS</span><strong>—</strong></div>
           </div>
           <div id="collector-detail" class="collector-detail">Checking the latest collection status…</div>
-        </div>
-        <div class="confidence-panel" id="data-confidence" aria-live="polite">
-          <div class="confidence-heading"><div><div class="metric-top">DATA QUALITY & COVERAGE</div><h3>How much should you trust the sample?</h3><p>Freshness, repeated observations and cohort maturity for the tracked dataset.</p></div><span id="confidence-updated" class="confidence-updated">CHECKING</span></div>
-          <div id="confidence-metrics" class="confidence-metrics">
-            <article><span>FRESH WITHIN 12H</span><strong>—</strong><small>Latest saved snapshot</small></article>
-            <article><span>REPEAT OBSERVATIONS</span><strong>—</strong><small>At least two snapshots</small></article>
-            <article><span>VALID BASELINES</span><strong>—</strong><small>Positive starting liquidity</small></article>
-            <article><span>STALE / UNOBSERVED</span><strong>—</strong><small>Older than 24h or no snapshot</small></article>
-          </div>
-          <div id="confidence-detail" class="confidence-detail">Checking snapshot freshness and sample maturity…</div>
-          <p class="confidence-method">Fresh = observed within 12 hours · Aging = 12–24 hours · Stale = older than 24 hours or never observed. Cohort eligibility means a pool is old enough for a checkpoint; it does not mean that checkpoint has a saved measurement.</p>
-        </div>
-
-        <div class="shock-panel" id="liquidity-shocks">
-          <div class="shock-heading"><div><div class="metric-top">OBSERVATION-BASED SIGNALS</div><h3>Liquidity shock detector</h3><p>Find large drops and recoveries between consecutive saved observations, with a minimum starting-liquidity filter.</p></div><div class="shock-filters"><label><span>MINIMUM CHANGE</span><select id="shock-threshold"><option value="10">10%+</option><option value="20" selected>20%+</option><option value="30">30%+</option><option value="40">40%+</option><option value="50">50%+</option></select></label><label><span>PREVIOUS LIQUIDITY FLOOR</span><select id="shock-min-liquidity"><option value="0">Any size</option><option value="1000" selected>$1K+</option><option value="5000">$5K+</option><option value="10000">$10K+</option><option value="25000">$25K+</option></select></label><label><span>PERIOD</span><select id="shock-period"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="all">All history</option></select></label></div></div>
-          <div class="shock-summary" id="shock-summary"><article><span>QUALIFYING CHANGES</span><strong>—</strong></article><article><span>LIQUIDITY DROPS</span><strong>—</strong></article><article><span>RECOVERIES</span><strong>—</strong></article></div>
-          <div class="table-wrap shock-table-wrap"><table><thead><tr><th>POOL / TOKEN</th><th>DEX</th><th>CHANGE</th><th>PREVIOUS LIQUIDITY</th><th>NEW OBSERVATION</th><th>PREVIOUS SNAPSHOT</th><th>NEW SNAPSHOT</th></tr></thead><tbody id="shock-table"><tr><td colspan="7" class="table-loading">Analysing saved observations…</td></tr></tbody></table></div>
-          <p class="shock-method" id="shock-method">A change is measured between consecutive saved snapshots; a zero-liquidity later observation is included. This is not a real-time alert, and movements between snapshots may be missed.</p>
         </div>
         <div class="chart-panel">
           <div class="chart-heading"><div><div class="metric-top">COHORT PERFORMANCE</div><h3>Median liquidity retention</h3><p>Each point shows the middle result for pools with a recorded observation at that age. 100% means liquidity is unchanged from baseline.</p></div><a class="export-btn" href="/api/solana/survival.csv">↓ Download CSV</a></div>
@@ -145,15 +149,48 @@
           <div class="table-wrap dex-comparison-wrap"><table class="dex-comparison-table"><thead><tr><th>DEX</th><th>24H MEDIAN</th><th>48H MEDIAN</th><th>7D MEDIAN</th><th>30D MEDIAN</th></tr></thead><tbody id="dex-comparison-table"><tr><td colspan="5" class="table-loading">Waiting for DEX observations…</td></tr></tbody></table></div>
           <p class="dex-comparison-note">Each cell shows median liquidity retention and measured pools / eligible pools. Only pools with a recorded post-milestone snapshot are included in the median. This is descriptive, not proof that a DEX caused the outcome.</p>
         </div>
-        <div class="watchlist-panel" id="pool-watchlist">
+        <div class="research-intro"><div><strong>Explore the tracked pools</strong><span>Search by token or address, narrow the list by exchange or liquidity, and sort the results. “Last observed” is the latest value we recorded, not a live quote.</span></div></div><div class="research-toolbar"><label class="research-search"><span>SEARCH TRACKED POOLS</span><input id="research-query" type="search" placeholder="Pool name, token, symbol or address"></label><label><span>DEX</span><select id="research-dex"><option value="">All DEXs</option></select></label><label><span>MIN. LIQUIDITY</span><select id="research-min-liquidity"><option value="0">Any</option><option value="1000">$1K+</option><option value="10000">$10K+</option><option value="50000">$50K+</option><option value="100000">$100K+</option></select></label><label><span>SORT BY</span><select id="research-sort"><option value="newest">Recently observed</option><option value="liquidity">Highest last observed liquidity</option><option value="retention24">Best 24H retention</option><option value="retention7">Best 7D retention</option><option value="snapshots">Most snapshots</option></select></label><button id="research-reset" class="refresh-btn" type="button">Reset filters</button></div><div id="research-result-count" class="research-result-count">Loading research records…</div><div class="table-wrap"><table><thead><tr><th>POOL / CONTRACT ADDRESS</th><th>DEX</th><th>FIRST SEEN</th><th>BASELINE LIQUIDITY</th><th>LAST OBSERVED LIQUIDITY</th><th>24H RETENTION</th><th>48H RETENTION</th><th>7D RETENTION</th><th>30D RETENTION</th><th>LAST OBSERVED</th><th>SNAPSHOTS</th></tr></thead><tbody id="survival-table"><tr><td colspan="11" class="table-loading">Loading tracked pools…</td></tr></tbody></table></div>
+      </section>
+
+      
+</div>
+<div class="page-view" id="page-data-confidence" data-page-view="data-confidence" aria-label="Data confidence">
+  <div class="page-heading"><div><div class="eyebrow">RESEARCH WORKSPACE</div><h1>Data confidence</h1><p>Check freshness, repeat observations, baseline quality and cohort maturity.</p></div></div>
+  <div class="confidence-panel" id="data-confidence" aria-live="polite">
+          <div class="confidence-heading"><div><div class="metric-top">DATA QUALITY & COVERAGE</div><h3>How much should you trust the sample?</h3><p>Freshness, repeated observations and cohort maturity for the tracked dataset.</p></div><span id="confidence-updated" class="confidence-updated">CHECKING</span></div>
+          <div id="confidence-metrics" class="confidence-metrics">
+            <article><span>FRESH WITHIN 12H</span><strong>—</strong><small>Latest saved snapshot</small></article>
+            <article><span>REPEAT OBSERVATIONS</span><strong>—</strong><small>At least two snapshots</small></article>
+            <article><span>VALID BASELINES</span><strong>—</strong><small>Positive starting liquidity</small></article>
+            <article><span>STALE / UNOBSERVED</span><strong>—</strong><small>Older than 24h or no snapshot</small></article>
+          </div>
+          <div id="confidence-detail" class="confidence-detail">Checking snapshot freshness and sample maturity…</div>
+          <p class="confidence-method">Fresh = observed within 12 hours · Aging = 12–24 hours · Stale = older than 24 hours or never observed. Cohort eligibility means a pool is old enough for a checkpoint; it does not mean that checkpoint has a saved measurement.</p>
+        </div>
+
+        
+</div>
+<div class="page-view" id="page-shocks" data-page-view="shocks" aria-label="Liquidity shocks">
+  <div class="page-heading"><div><div class="eyebrow">RESEARCH WORKSPACE</div><h1>Liquidity shocks</h1><p>Inspect significant liquidity drops and recoveries between saved pool observations.</p></div></div>
+  <div class="shock-panel" id="liquidity-shocks">
+          <div class="shock-heading"><div><div class="metric-top">OBSERVATION-BASED SIGNALS</div><h3>Liquidity shock detector</h3><p>Find large drops and recoveries between consecutive saved observations, with a minimum starting-liquidity filter.</p></div><div class="shock-filters"><label><span>MINIMUM CHANGE</span><select id="shock-threshold"><option value="10">10%+</option><option value="20" selected>20%+</option><option value="30">30%+</option><option value="40">40%+</option><option value="50">50%+</option></select></label><label><span>PREVIOUS LIQUIDITY FLOOR</span><select id="shock-min-liquidity"><option value="0">Any size</option><option value="1000" selected>$1K+</option><option value="5000">$5K+</option><option value="10000">$10K+</option><option value="25000">$25K+</option></select></label><label><span>PERIOD</span><select id="shock-period"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="all">All history</option></select></label></div></div>
+          <div class="shock-summary" id="shock-summary"><article><span>QUALIFYING CHANGES</span><strong>—</strong></article><article><span>LIQUIDITY DROPS</span><strong>—</strong></article><article><span>RECOVERIES</span><strong>—</strong></article></div>
+          <div class="table-wrap shock-table-wrap"><table><thead><tr><th>POOL / TOKEN</th><th>DEX</th><th>CHANGE</th><th>PREVIOUS LIQUIDITY</th><th>NEW OBSERVATION</th><th>PREVIOUS SNAPSHOT</th><th>NEW SNAPSHOT</th></tr></thead><tbody id="shock-table"><tr><td colspan="7" class="table-loading">Analysing saved observations…</td></tr></tbody></table></div>
+          <p class="shock-method" id="shock-method">A change is measured between consecutive saved snapshots; a zero-liquidity later observation is included. This is not a real-time alert, and movements between snapshots may be missed.</p>
+        </div>
+        
+</div>
+<div class="page-view" id="page-watchlist" data-page-view="watchlist" aria-label="My watchlist">
+  <div class="page-heading"><div><div class="eyebrow">RESEARCH WORKSPACE</div><h1>My watchlist</h1><p>Revisit pools you have saved in this browser and compare their recorded liquidity history.</p></div></div>
+  <div class="watchlist-panel" id="pool-watchlist">
           <div class="watchlist-heading"><div><div class="metric-top">YOUR SAVED RESEARCH</div><h3>Personal pool watchlist</h3><p>Save pools from the tracked table and revisit their latest recorded liquidity observations.</p></div><span id="watchlist-count" class="watchlist-count">0 SAVED</span></div>
           <div id="watchlist-grid" class="watchlist-grid"><div class="watchlist-empty">Save a pool from the research table to start your watchlist.</div></div>
           <p class="watchlist-note">Your saved list is stored in this browser only. Liquidity history comes from the dashboard's saved snapshots; it is not a live price or alert service.</p>
         </div>
-        <div class="research-intro"><div><strong>Explore the tracked pools</strong><span>Search by token or address, narrow the list by exchange or liquidity, and sort the results. “Last observed” is the latest value we recorded, not a live quote.</span></div></div><div class="research-toolbar"><label class="research-search"><span>SEARCH TRACKED POOLS</span><input id="research-query" type="search" placeholder="Pool name, token, symbol or address"></label><label><span>DEX</span><select id="research-dex"><option value="">All DEXs</option></select></label><label><span>MIN. LIQUIDITY</span><select id="research-min-liquidity"><option value="0">Any</option><option value="1000">$1K+</option><option value="10000">$10K+</option><option value="50000">$50K+</option><option value="100000">$100K+</option></select></label><label><span>SORT BY</span><select id="research-sort"><option value="newest">Recently observed</option><option value="liquidity">Highest last observed liquidity</option><option value="retention24">Best 24H retention</option><option value="retention7">Best 7D retention</option><option value="snapshots">Most snapshots</option></select></label><button id="research-reset" class="refresh-btn" type="button">Reset filters</button></div><div id="research-result-count" class="research-result-count">Loading research records…</div><div class="table-wrap"><table><thead><tr><th>POOL / CONTRACT ADDRESS</th><th>DEX</th><th>FIRST SEEN</th><th>BASELINE LIQUIDITY</th><th>LAST OBSERVED LIQUIDITY</th><th>24H RETENTION</th><th>48H RETENTION</th><th>7D RETENTION</th><th>30D RETENTION</th><th>LAST OBSERVED</th><th>SNAPSHOTS</th></tr></thead><tbody id="survival-table"><tr><td colspan="11" class="table-loading">Loading tracked pools…</td></tr></tbody></table></div>
-      </section>
-
-      <section class="section-block report-section" id="reports">
+        
+</div>
+<div class="page-view" id="page-reports" data-page-view="reports" aria-label="Research reports">
+<section class="section-block report-section" id="reports">
         <div class="section-heading"><div><div class="eyebrow">RESEARCH WORKSPACE</div><h2>Research report generator</h2><p>Build a reproducible report from saved Solana pool observations. Filter by DEX, pool and reporting period.</p></div><span class="section-index">04 / REPORT</span></div>
         <div class="export-center" aria-label="Research insights export center">
           <div class="export-center-heading"><div><span class="eyebrow">YOUR RESEARCH, READY TO USE</span><h3>Research insights export center</h3><p>Download the complete tracked-pool dataset or export the report you just generated.</p></div><span class="export-center-tag">DATA EXPORTS</span></div>
@@ -172,18 +209,23 @@
         </form>
         <div id="research-report-output" class="research-report-output"><div class="report-empty"><span>▤</span><strong>Your research report will appear here</strong><p>Select a DEX, pool or period, then generate a report from the saved observations.</p></div></div>
       </section>
-      <section class="section-block" id="pools">
+      
+</div>
+<div class="page-view" id="page-pools" data-page-view="pools" aria-label="Pool discovery">
+<section class="section-block" id="pools">
         <div class="section-heading"><div><div class="eyebrow">ON-CHAIN DISCOVERY</div><h2>Trending Solana pools</h2><p>A trading pool is where two assets can be swapped. Browse active pools or search for one you already know.</p></div><span class="section-index">02 / DISCOVER</span></div>
         <div class="pool-toolbar"><div class="pool-tabs"><button class="tab active" data-pool-tab="trending">Trending</button><button class="tab" data-pool-tab="search">Search pools</button></div><form id="pool-search" class="search-form"><input id="pool-query" placeholder="Search token, symbol or pool address" autocomplete="off"><button type="submit">Search ↗</button></form></div>
         <div id="pool-grid" class="pool-grid"><div class="loading-card">Loading Solana pool data<span class="loading-bar"></span></div></div>
       </section>
 
-      <section class="section-block" id="markets">
-        <div class="section-heading"><div><div class="eyebrow">GLOBAL CONTEXT</div><h2>Market watch</h2><p>Follow larger cryptocurrencies to understand the wider market around Solana.</p></div><span class="section-index">03 / TRACK</span></div>
-        <div class="table-wrap"><table><thead><tr><th>ASSET</th><th>PRICE</th><th>24H</th><th>MARKET CAP</th><th>7D TREND</th></tr></thead><tbody id="market-table"><tr><td colspan="5" class="table-loading">Fetching market data…</td></tr></tbody></table></div>
-      </section>
-      <section class="learn-promo" aria-label="Learn about Longtail Radar"><div><span class="eyebrow">LEARN THE MARKET</span><h2>New to the long tail?</h2><p>Explore six short Q&A guides to liquidity, pools and how Longtail Radar reads the market.</p></div><a href="/blog.html">Explore the Q&A blog <span aria-hidden="true">↗</span></a></section>
-      <footer><span>LONGTAIL RADAR <span class="footer-sep">/</span> BUILT FOR THE SOLANA ECOSYSTEM</span><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko ↗</a></footer>
+      
+</div>
+<section class="page-view" id="page-radar-ai" data-page-view="radar-ai" aria-label="Radar AI">
+  <div class="page-heading"><div><div class="eyebrow">RESEARCH COPILOT</div><h1>Radar <em>AI</em></h1><p>Ask questions about saved pool observations, liquidity retention, DEX comparisons and research methodology.</p></div><span class="page-heading-mark">◎</span></div>
+  <div class="ai-page-card"><div class="ai-page-icon">◎</div><div><h2>Your research assistant</h2><p>Radar AI answers using the dashboard's saved research data. It is a data-grounded assistant, not a general-purpose live market oracle.</p><button type="button" class="report-generate" id="open-radar-ai-page">Open Radar AI ↗</button></div></div>
+  <div class="ai-page-hints"><article><strong>Ask & explain</strong><span>Understand liquidity retention, tracked pools and how to read the dashboard.</span></article><article><strong>Analyse data</strong><span>Review DEX comparisons, cohort results and data-quality limitations.</span></article></div>
+</section>
+<footer><span>LONGTAIL RADAR <span class="footer-sep">/</span> BUILT FOR THE SOLANA ECOSYSTEM</span><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko ↗</a></footer>
     </main>
   </div>
 
@@ -211,7 +253,7 @@
   <aside id="radar-guide-widget" class="radar-guide-widget" aria-label="Radar Guide">
     <section id="radar-guide-panel" class="radar-guide-panel" hidden aria-live="polite">
       <header class="radar-guide-header"><span class="radar-guide-avatar">◎</span><div><strong>Radar Guide</strong><small>Your dashboard companion</small></div><button id="radar-guide-close" type="button" aria-label="Close guide">×</button></header>
-      <div class="radar-guide-body"><span class="radar-guide-context" id="radar-guide-context">DASHBOARD GUIDE</span><h3 id="radar-guide-title">Welcome to Longtail Radar</h3><p id="radar-guide-text">I can explain what you're looking at and how to use the data. Scroll through the dashboard and I'll update my tips for each section.</p><div class="radar-guide-tip" id="radar-guide-tip">Tip: Start with the market snapshot, then explore liquidity retention.</div></div>
+      <div class="radar-guide-body"><span class="radar-guide-context" id="radar-guide-context">DASHBOARD GUIDE</span><h3 id="radar-guide-title">Welcome to Longtail Radar</h3><p id="radar-guide-text">I can explain what you're looking at and how to use the data. Use the page navigation to explore each part of the dashboard. I can explain what each section shows.</p><div class="radar-guide-tip" id="radar-guide-tip">Tip: Start with the market snapshot, then explore liquidity retention.</div></div>
       <footer class="radar-guide-footer"><button id="radar-guide-prev" type="button">Previous</button><span id="radar-guide-count">1 / 7</span><button id="radar-guide-next" type="button">Next section →</button></footer>
     </section>
     <button id="radar-guide-toggle" class="radar-guide-toggle" type="button" aria-expanded="false" aria-controls="radar-guide-panel"><span class="radar-guide-bot-icon">◎</span><span class="radar-guide-toggle-label">Ask the guide</span><span class="radar-guide-pulse"></span></button>
@@ -219,5 +261,6 @@
   <div id="toast" class="toast" role="status"></div>
   <script src="/app.js"></script>
   <script src="/radar-ai.js" defer></script>
+  <script src="/workspace-nav.js" defer></script>
 </body>
 </html>
