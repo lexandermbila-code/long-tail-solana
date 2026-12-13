@@ -1136,11 +1136,11 @@ app.get("/api/auth/nonce", (req, res) => {
   const nonce = crypto.randomBytes(18).toString("base64url");
   const issuedAt = new Date(now).toISOString();
   const expirationTime = new Date(now + 5 * 60_000).toISOString();
-  const message = authDomain + " wants you to sign in with your Solana account:\\n" +
-    address + "\\n\\n" +
-    "Sign in to Solana Longtail Intelligence. This request will not trigger a blockchain transaction or move funds.\\n\\n" +
-    "URI: " + authOrigin + "\\nVersion: 1\\nChain ID: mainnet\\nNonce: " + nonce +
-    "\\nIssued At: " + issuedAt + "\\nExpiration Time: " + expirationTime;
+  const message = authDomain + " wants you to sign in with your Solana account:\n" +
+    address + "\n\n" +
+    "Sign in to Solana Longtail Intelligence. This request will not trigger a blockchain transaction or move funds.\n\n" +
+    "URI: " + authOrigin + "\nVersion: 1\nChain ID: mainnet\nNonce: " + nonce +
+    "\nIssued At: " + issuedAt + "\nExpiration Time: " + expirationTime;
   authNonces.set(nonce, { address, message, expiresAt: now + 5 * 60_000, ip: req.ip || "" });
   res.setHeader("Cache-Control", "no-store");
   res.json({
