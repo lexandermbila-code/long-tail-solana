@@ -17,12 +17,13 @@
     <aside class="sidebar">
       <a class="brand" href="#"><span class="brand-mark">L</span><span>LONGTAIL<span class="brand-muted">RADAR</span></span></a>
       <div class="side-label">WORKSPACE</div>
-      <a class="nav-item active" href="#overview"><span>◫</span> Market overview</a>
-      <a class="nav-item" href="#network"><span>◎</span> Network pulse</a>
-      <a class="nav-item" href="#survival"><span>⌁</span> Pool survival study</a>
-      <a class="nav-item" href="#pools"><span>⌁</span> Solana pools</a>
-      <a class="nav-item" href="#markets"><span>▥</span> Market watch</a>
-      <a class="nav-item" href="#reports"><span>▤</span> Research reports</a>
+      <a class="nav-item active" data-page-target="overview" href="#page-overview"><span>◫</span> Overview</a>
+      <a class="nav-item" data-page-target="network" href="#page-network"><span>◎</span> Network pulse</a>
+      <a class="nav-item" data-page-target="analytics" href="#page-analytics"><span>▥</span> Market analytics</a>
+      <a class="nav-item" data-page-target="survival" href="#page-survival"><span>⌁</span> Launchpad survival</a>
+      <a class="nav-item" data-page-target="pools" href="#page-pools"><span>◈</span> Pool discovery</a>
+      <a class="nav-item" data-page-target="reports" href="#page-reports"><span>▤</span> Research reports</a>
+      <a class="nav-item" data-page-target="radar-ai" href="#page-radar-ai"><span>◎</span> Radar AI</a>
       <a class="nav-item" href="/blog.html"><span>✳</span> Learn & Q&A</a>
       <div class="sidebar-bottom">
         <div class="network-pill"><img src="https://cdn.simpleicons.org/solana/9945FF" alt="Solana logo"><span>Solana ecosystem</span></div>
@@ -34,11 +35,15 @@
     <main class="main-content">
       <header class="topbar">
         <div class="mobile-brand"><span class="brand-mark">L</span> LONGTAIL RADAR</div>
-        <div class="breadcrumb">MARKETS <span>/</span> OVERVIEW</div>
+        <div class="breadcrumb" id="page-breadcrumb">WORKSPACE <span>/</span> OVERVIEW</div>
         <div class="top-actions"><span class="live-dot"></span><span id="last-updated">Connecting to market data</span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark</span></button><button id="refresh-btn" class="refresh-btn" title="Refresh data">↻ <span>Refresh</span></button></div>
       </header>
+      <nav class="mobile-page-nav" aria-label="Workspace pages">
+        <a class="active" data-page-target="overview" href="#page-overview">Overview</a><a data-page-target="network" href="#page-network">Network</a><a data-page-target="analytics" href="#page-analytics">Analytics</a><a data-page-target="survival" href="#page-survival">Survival</a><a data-page-target="pools" href="#page-pools">Pools</a><a data-page-target="reports" href="#page-reports">Reports</a><a data-page-target="radar-ai" href="#page-radar-ai">Radar AI</a>
+      </nav>
 
-      <section class="hero" id="overview">
+      <div class="page-view active" id="page-overview" data-page-view="overview" aria-label="Overview">
+<section class="hero" id="overview">
         <div>
           <div class="eyebrow"><span class="eyebrow-line"></span> SOLANA MARKET INTELLIGENCE</div>
           <h1>Find the signal<br><em>in the long tail.</em></h1>
@@ -51,12 +56,12 @@
       <section class="getting-started" aria-labelledby="getting-started-title">
         <div class="getting-started-heading">
           <div><div class="eyebrow">A QUICK TOUR</div><h2 id="getting-started-title">New to Longtail Radar?</h2><p>Start with these three simple steps. You can explore without connecting a wallet.</p></div>
-          <a class="guide-link" href="#survival">Go to pool research ↓</a>
+          <a class="guide-link" href="#page-survival" data-page-target="survival">Go to pool research ↓</a>
         </div>
         <div class="guide-grid">
-          <a class="guide-card" href="#overview"><span class="guide-number">01</span><span class="guide-title">Get the market picture</span><span class="guide-copy">Check the overall crypto market and SOL price before exploring individual pools.</span><span class="guide-action">View market overview ↗</span></a>
-          <a class="guide-card" href="#pools"><span class="guide-number">02</span><span class="guide-title">Discover Solana pools</span><span class="guide-copy">Browse trending trading pools or search for a token, symbol or pool address.</span><span class="guide-action">Explore pools ↗</span></a>
-          <a class="guide-card" href="#survival"><span class="guide-number">03</span><span class="guide-title">Study liquidity over time</span><span class="guide-copy">See which pools are being tracked and how their observed liquidity changes.</span><span class="guide-action">Open survival study ↗</span></a>
+          <a class="guide-card" href="#page-overview" data-page-target="overview"><span class="guide-number">01</span><span class="guide-title">Get the market picture</span><span class="guide-copy">Check the overall crypto market and SOL price before exploring individual pools.</span><span class="guide-action">View market overview ↗</span></a>
+          <a class="guide-card" href="#page-pools" data-page-target="pools"><span class="guide-number">02</span><span class="guide-title">Discover Solana pools</span><span class="guide-copy">Browse trending trading pools or search for a token, symbol or pool address.</span><span class="guide-action">Explore pools ↗</span></a>
+          <a class="guide-card" href="#page-survival" data-page-target="survival"><span class="guide-number">03</span><span class="guide-title">Study liquidity over time</span><span class="guide-copy">See which pools are being tracked and how their observed liquidity changes.</span><span class="guide-action">Open survival study ↗</span></a>
         </div>
         <p class="guide-footnote"><span>◎</span> Read-only research dashboard · No wallet connection or transaction required.</p>
       </section>
@@ -67,7 +72,11 @@
         <article class="metric-card sol-card"><div class="metric-top">SOL PRICE <span>◎</span></div><div class="metric-value" id="sol-price">—</div><div class="metric-foot" id="sol-change">Solana · 24h change</div></article>
       </section>
 
-      <section class="section-block" id="network">
+      
+<section class="learn-promo" aria-label="Learn about Longtail Radar"><div><span class="eyebrow">LEARN THE MARKET</span><h2>New to the long tail?</h2><p>Explore six short Q&A guides to liquidity, pools and how Longtail Radar reads the market.</p></div><a href="/blog.html">Explore the Q&A blog <span aria-hidden="true">↗</span></a></section>
+      </div>
+<div class="page-view" id="page-network" data-page-view="network" aria-label="Network pulse">
+<section class="section-block" id="network">
         <div class="section-heading"><div><div class="eyebrow">LIVE MAINNET TELEMETRY</div><h2>Solana network pulse</h2><p>A live snapshot of Solana network activity. This section only reads public network data.</p></div><span class="section-index" id="network-updated">WAITING FOR RPC</span></div>
         <div class="network-stats" id="network-stats">
           <article class="metric-card"><div class="metric-top">CURRENT SLOT</div><div class="metric-value">—</div><div class="metric-foot">Confirmed slot</div></article>
@@ -78,13 +87,23 @@
         <div class="survival-method" id="network-method">Connecting to Solana mainnet-beta RPC…</div>
       </section>
 
-      <section class="section-block" id="narratives">
+      
+</div>
+<div class="page-view" id="page-analytics" data-page-view="analytics" aria-label="Market analytics">
+<section class="section-block" id="narratives">
         <div class="section-heading"><div><div class="eyebrow">WHAT THE MARKET IS DOING</div><h2>Narrative pulse</h2><p>Crypto sectors ranked by market-cap movement, with a data-led daily read.</p></div><span class="section-index">01 / INTERPRET</span></div>
         <div id="narrative-note" class="insight-note">Loading market narrative…</div>
         <div id="narrative-grid" class="narrative-grid"><div class="loading-card">Comparing sector performance<span class="loading-bar"></span></div></div>
       </section>
 
-      <section class="section-block" id="survival">
+      <section class="section-block" id="markets">
+        <div class="section-heading"><div><div class="eyebrow">GLOBAL CONTEXT</div><h2>Market watch</h2><p>Follow larger cryptocurrencies to understand the wider market around Solana.</p></div><span class="section-index">03 / TRACK</span></div>
+        <div class="table-wrap"><table><thead><tr><th>ASSET</th><th>PRICE</th><th>24H</th><th>MARKET CAP</th><th>7D TREND</th></tr></thead><tbody id="market-table"><tr><td colspan="5" class="table-loading">Fetching market data…</td></tr></tbody></table></div>
+      </section>
+      
+</div>
+<div class="page-view" id="page-survival" data-page-view="survival" aria-label="Launchpad survival">
+<section class="section-block" id="survival">
         <div class="section-heading"><div><div class="eyebrow">LONGITUDINAL LIQUIDITY RESEARCH</div><h2>Launchpad survival study</h2><p>Follow newly discovered trading pools and compare their liquidity with the first value we recorded. No wallet connection is needed.</p></div><button id="collect-pools-btn" class="refresh-btn">＋ Collect new pools</button></div>
         <div class="survival-stats" id="survival-stats">
           <article class="metric-card"><div class="metric-top">POOLS TRACKED</div><div class="metric-value">—</div><div class="metric-foot">Building the first cohort</div></article>
@@ -153,7 +172,10 @@
         <div class="research-intro"><div><strong>Explore the tracked pools</strong><span>Search by token or address, narrow the list by exchange or liquidity, and sort the results. “Last observed” is the latest value we recorded, not a live quote.</span></div></div><div class="research-toolbar"><label class="research-search"><span>SEARCH TRACKED POOLS</span><input id="research-query" type="search" placeholder="Pool name, token, symbol or address"></label><label><span>DEX</span><select id="research-dex"><option value="">All DEXs</option></select></label><label><span>MIN. LIQUIDITY</span><select id="research-min-liquidity"><option value="0">Any</option><option value="1000">$1K+</option><option value="10000">$10K+</option><option value="50000">$50K+</option><option value="100000">$100K+</option></select></label><label><span>SORT BY</span><select id="research-sort"><option value="newest">Recently observed</option><option value="liquidity">Highest last observed liquidity</option><option value="retention24">Best 24H retention</option><option value="retention7">Best 7D retention</option><option value="snapshots">Most snapshots</option></select></label><button id="research-reset" class="refresh-btn" type="button">Reset filters</button></div><div id="research-result-count" class="research-result-count">Loading research records…</div><div class="table-wrap"><table><thead><tr><th>POOL / CONTRACT ADDRESS</th><th>DEX</th><th>FIRST SEEN</th><th>BASELINE LIQUIDITY</th><th>LAST OBSERVED LIQUIDITY</th><th>24H RETENTION</th><th>48H RETENTION</th><th>7D RETENTION</th><th>30D RETENTION</th><th>LAST OBSERVED</th><th>SNAPSHOTS</th></tr></thead><tbody id="survival-table"><tr><td colspan="11" class="table-loading">Loading tracked pools…</td></tr></tbody></table></div>
       </section>
 
-      <section class="section-block report-section" id="reports">
+      
+</div>
+<div class="page-view" id="page-reports" data-page-view="reports" aria-label="Research reports">
+<section class="section-block report-section" id="reports">
         <div class="section-heading"><div><div class="eyebrow">RESEARCH WORKSPACE</div><h2>Research report generator</h2><p>Build a reproducible report from saved Solana pool observations. Filter by DEX, pool and reporting period.</p></div><span class="section-index">04 / REPORT</span></div>
         <div class="export-center" aria-label="Research insights export center">
           <div class="export-center-heading"><div><span class="eyebrow">YOUR RESEARCH, READY TO USE</span><h3>Research insights export center</h3><p>Download the complete tracked-pool dataset or export the report you just generated.</p></div><span class="export-center-tag">DATA EXPORTS</span></div>
@@ -172,18 +194,23 @@
         </form>
         <div id="research-report-output" class="research-report-output"><div class="report-empty"><span>▤</span><strong>Your research report will appear here</strong><p>Select a DEX, pool or period, then generate a report from the saved observations.</p></div></div>
       </section>
-      <section class="section-block" id="pools">
+      
+</div>
+<div class="page-view" id="page-pools" data-page-view="pools" aria-label="Pool discovery">
+<section class="section-block" id="pools">
         <div class="section-heading"><div><div class="eyebrow">ON-CHAIN DISCOVERY</div><h2>Trending Solana pools</h2><p>A trading pool is where two assets can be swapped. Browse active pools or search for one you already know.</p></div><span class="section-index">02 / DISCOVER</span></div>
         <div class="pool-toolbar"><div class="pool-tabs"><button class="tab active" data-pool-tab="trending">Trending</button><button class="tab" data-pool-tab="search">Search pools</button></div><form id="pool-search" class="search-form"><input id="pool-query" placeholder="Search token, symbol or pool address" autocomplete="off"><button type="submit">Search ↗</button></form></div>
         <div id="pool-grid" class="pool-grid"><div class="loading-card">Loading Solana pool data<span class="loading-bar"></span></div></div>
       </section>
 
-      <section class="section-block" id="markets">
-        <div class="section-heading"><div><div class="eyebrow">GLOBAL CONTEXT</div><h2>Market watch</h2><p>Follow larger cryptocurrencies to understand the wider market around Solana.</p></div><span class="section-index">03 / TRACK</span></div>
-        <div class="table-wrap"><table><thead><tr><th>ASSET</th><th>PRICE</th><th>24H</th><th>MARKET CAP</th><th>7D TREND</th></tr></thead><tbody id="market-table"><tr><td colspan="5" class="table-loading">Fetching market data…</td></tr></tbody></table></div>
-      </section>
-      <section class="learn-promo" aria-label="Learn about Longtail Radar"><div><span class="eyebrow">LEARN THE MARKET</span><h2>New to the long tail?</h2><p>Explore six short Q&A guides to liquidity, pools and how Longtail Radar reads the market.</p></div><a href="/blog.html">Explore the Q&A blog <span aria-hidden="true">↗</span></a></section>
-      <footer><span>LONGTAIL RADAR <span class="footer-sep">/</span> BUILT FOR THE SOLANA ECOSYSTEM</span><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko ↗</a></footer>
+      
+</div>
+<section class="page-view" id="page-radar-ai" data-page-view="radar-ai" aria-label="Radar AI">
+  <div class="page-heading"><div><div class="eyebrow">RESEARCH COPILOT</div><h1>Radar <em>AI</em></h1><p>Ask questions about saved pool observations, liquidity retention, DEX comparisons and research methodology.</p></div><span class="page-heading-mark">◎</span></div>
+  <div class="ai-page-card"><div class="ai-page-icon">◎</div><div><h2>Your research assistant</h2><p>Radar AI answers using the dashboard's saved research data. It is a data-grounded assistant, not a general-purpose live market oracle.</p><button type="button" class="report-generate" id="open-radar-ai-page">Open Radar AI ↗</button></div></div>
+  <div class="ai-page-hints"><article><strong>Ask & explain</strong><span>Understand liquidity retention, tracked pools and how to read the dashboard.</span></article><article><strong>Analyse data</strong><span>Review DEX comparisons, cohort results and data-quality limitations.</span></article></div>
+</section>
+<footer><span>LONGTAIL RADAR <span class="footer-sep">/</span> BUILT FOR THE SOLANA ECOSYSTEM</span><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko ↗</a></footer>
     </main>
   </div>
 
