@@ -179,6 +179,10 @@ The default CoinGecko base URL and authentication header are configured for a pa
 | Route | Purpose |
 | --- | --- |
 | `GET /api/health` | Reports API-key and database configuration status without exposing credentials. |
+| `GET /api/auth/nonce?address=...` | Issue a short-lived, single-use wallet sign-in challenge. |
+| `POST /api/auth/verify` | Verify an Ed25519 wallet message signature and create a secure session. |
+| `GET /api/auth/me` | Check the current wallet session. |
+| `POST /api/auth/logout` | Revoke the current wallet session. |
 | `GET /api/overview` | CoinGecko global market data and coin markets. |
 | `GET /api/narratives` | CoinGecko category market context. |
 | `GET /api/solana/network` | Read-only Solana mainnet slot, block height, epoch and recent performance samples. |
@@ -199,6 +203,13 @@ The default CoinGecko base URL and authentication header are configured for a pa
 | `GET /api/research/share/:id` | Retrieve a published report snapshot. |
 | `GET /research/share/:id` | Public, read-only report page. |
 | `POST /api/radar/analyze` | Data-grounded research explanations and analyses. |
+
+
+## Optional Solana wallet sign-in
+
+The research dashboard remains publicly accessible. Users can optionally sign in with a compatible Solana wallet (including Phantom, Solflare, Backpack and other Wallet Standard wallets) to establish a wallet-verified session. The flow requests a short-lived, domain-bound message signature; it does not submit a blockchain transaction, request SOL, or require a network fee. Private keys and recovery phrases are never requested or stored.
+
+The server verifies the Ed25519 signature, consumes the one-time nonce, and stores only a hash of a randomly generated session token in PostgreSQL. The browser receives the session in an HttpOnly, Secure, SameSite=Lax cookie. Set APP_ORIGIN to the canonical HTTPS origin if deploying behind a custom domain; otherwise the Render production origin is used by default. Wallet sign-in requires the PostgreSQL database to be connected.
 
 ## Deploy on Render
 
