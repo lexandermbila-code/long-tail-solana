@@ -89,7 +89,13 @@ Solana Longtail Intelligence separately queries the **Solana mainnet-beta JSON-R
 - `getEpochInfo` — epoch and epoch progress.
 - `getRecentPerformanceSamples` — recent transaction samples used to calculate an average TPS figure.
 
-This is a direct, read-only Solana network integration. It provides live network context alongside the CoinGecko-powered Solana pool research. It does **not** connect a wallet, sign transactions, submit transactions, or execute trades. Pool discovery and liquidity figures are from CoinGecko/GeckoTerminal, not from the RPC telemetry endpoint.
+This is a direct, read-only Solana network integration. It provides live network context alongside the CoinGecko-powered Solana pool research. This RPC telemetry integration does not submit transactions or execute trades. Pool discovery and liquidity figures are from CoinGecko/GeckoTerminal, not from the RPC telemetry endpoint.
+
+## Optional Solana wallet sign-in
+
+Visitors can explore the public research dashboard without connecting a wallet. Optional sign-in supports compatible Solana wallets discovered through Wallet Standard, with injected-provider fallbacks for common wallets such as Phantom, Solflare, Backpack and OKX Wallet. The user approves a domain-bound, short-lived sign-in message; the server verifies the Ed25519 signature and single-use nonce, then issues a seven-day `HttpOnly`, `Secure`, `SameSite=Lax` session cookie. Session tokens are stored as SHA-256 hashes in PostgreSQL.
+
+Wallet sign-in is authentication only. It does not request a transaction, token approval, SOL transfer, seed phrase or private key. The current sign-in establishes a wallet identity and session; browser-saved watchlists and other existing research tools are not automatically synced across devices.
 
 ## Architecture
 
