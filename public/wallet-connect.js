@@ -1,180 +1,101 @@
 (() => {
   "use strict";
+  const dialog=document.getElementById("wallet-connect-dialog");
+  const button=document.getElementById("wallet-connect-button");
+  const list=document.getElementById("wallet-connect-list");
+  const picker=document.getElementById("wallet-connect-picker");
+  const active=document.getElementById("wallet-connect-active");
+  const addressEl=document.getElementById("wallet-connected-address");
+  const statusEl=document.getElementById("wallet-connect-status");
+  if(!dialog||!button||!list)return;
+  const SESSION_KEY="sli_wallet_access_until";
+  const standardWallets=[];
+  let connected=null,busy=false;
+  const ACCESS_MS=60*60*1000;
 
-  const allowedNames = new Set(["phantom", "solflare", "jupiter"]);
-  const dialog = document.getElementById("wallet-connect-dialog");
-  const button = document.getElementById("wallet-connect-button");
-  const list = document.getElementById("wallet-connect-list");
-  const picker = document.getElementById("wallet-connect-picker");
-  const active = document.getElementById("wallet-connect-active");
-  const addressEl = document.getElementById("wallet-connected-address");
-  const statusEl = document.getElementById("wallet-connect-status");
-  if (!dialog || !button || !list) return;
-
-  const standardWallets = [];
-  let connected = null;
-  let busy = false;
-  let accessExpiryTimer = null;
-  const ACCESS_DURATION_MS = 60 * 60 * 1000;
-
-  function normalName(name) {
-    const value = String(name || "").trim().toLowerCase();
-    if (value.includes("phantom")) return "Phantom";
-    if (value.includes("solflare")) return "Solflare";
-    if (value === "jupiter" || value.startsWith("jupiter ")) return "Jupiter";
+  function walletName(name){
+    const n=String(name||"").toLowerCase();
+    if(n.includes("phantom"))return "Phantom";
+    if(n.includes("solflare"))return "Solflare";
+    if(n==="jupiter"||n.startsWith("jupiter "))return "Jupiter";
     return null;
   }
-
-  function registerWallet(wallet) {
-    if (!wallet || !normalName(wallet.name)) return;
-    if (!standardWallets.some(item => item === wallet)) standardWallets.push(wallet);
-    renderWallets();
+  function register(wallet){
+    if(wallet&&walletName(wallet.name)&&!standardWallets.includes(wallet)){standardWallets.push(wallet);render();}
   }
-
-  // Wallet Standard discovery: only the three explicitly supported wallet names are accepted.
-  window.addEventListener("wallet-standard:register-wallet", event => {
-    if (typeof event.detail === "function") event.detail(registerWallet);
-  });
-  window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", {
-    detail: { register: registerWallet }
-  }));
-
-  function injectedWallets() {
-    const candidates = [
-      { name: "Phantom", provider: window.phantom?.solana || (window.solana?.isPhantom ? window.solana : null) },
-      { name: "Solflare", provider: window.solflare || null },
-      { name: "Jupiter", provider: window.jupiter?.solana || window.jupiter || (window.solana?.isJupiter ? window.solana : null) }
+  window.addEventListener("wallet-standard:register-wallet",e=>{if(typeof e.detail==="function")e.detail(register);});
+  window.dispatchEvent(new CustomEvent("wallet-standard:app-ready",{detail:{register}}));
+  function injected(){
+    return [
+      {name:"Phantom",provider:window.phantom?.solana||(window.solana?.isPhantom?window.solana:null)},
+      {name:"Solflare",provider:window.solflare||null},
+      {name:"Jupiter",provider:window.jupiter?.solana||window.jupiter||(window.solana?.isJupiter?window.solana:null)}
+    ].filter(x=>x.provider);
+  }
+  function available(){
+    const items=[
+      ...standardWallets.map(wallet=>({name:walletName(wallet.name),kind:"standard",wallet})),
+      ...injected().map(x=>({...x,kind:"injected"}))
     ];
-    return candidates.filter(item => item.provider);
+    return ["Phantom","Solflare","Jupiter"].map(name=>items.find(x=>x.name===name)).filter(Boolean);
   }
-
-  function availableWallets() {
-    const standard = standardWallets.map(wallet => ({
-      name: normalName(wallet.name),
-      kind: "standard",
-      wallet
-    }));
-    const injected = injectedWallets().map(item => ({
-      name: item.name,
-      kind: "injected",
-      provider: item.provider
-    }));
-    const combined = [...standard, ...injected];
-    return ["Phantom", "Solflare", "Jupiter"].map(name =>
-      combined.find(item => item.name === name)
-    ).filter(Boolean);
-  }
-
-  function setStatus(message, isError = false) {
-    statusEl.textContent = message;
-    statusEl.dataset.state = isError ? "error" : "info";
-  }
-
-  function shortAddress(value) {
-    return value.length > 14 ? value.slice(0, 6) + "…" + value.slice(-5) : value;
-  }
-
-  function updateConnectedUI() {
-    const isConnected = Boolean(connected?.address);
-    picker.hidden = isConnected;
-    active.hidden = !isConnected;
-    if (isConnected) {
-      addressEl.textContent = connected.address;
-      button.textContent = connected.name + " · " + shortAddress(connected.address);
-      button.setAttribute("aria-label", "Connected to " + connected.name + ". Manage wallet connection");
-      setStatus("Connected to " + connected.name + ".", false);
-    } else {
-      button.textContent = "Connect wallet";
-      button.setAttribute("aria-label", "Connect wallet");
-    }
-  }
-
-  function renderWallets() {
-    const wallets = availableWallets();
+  function status(msg,error=false){statusEl.textContent=msg;statusEl.dataset.state=error?"error":"info";}
+  function render(){
     list.replaceChildren();
-    for (const item of wallets) {
-      const row = document.createElement("button");
-      row.type = "button";
-      row.className = "wallet-connect-option";
-      row.innerHTML = '<span class="wallet-connect-option-mark" aria-hidden="true">' +
-        (item.name === "Phantom" ? "P" : item.name === "Solflare" ? "S" : "J") +
-        '</span><span class="wallet-connect-option-copy"><strong></strong><small>Connect with ' +
-        item.name + '</small></span><span class="wallet-connect-option-arrow" aria-hidden="true">↗</span>';
-      row.querySelector("strong").textContent = item.name;
-      row.disabled = busy;
-      row.addEventListener("click", () => connectWallet(item));
-      list.appendChild(row);
+    for(const item of available()){
+      const row=document.createElement("button");row.type="button";row.className="wallet-connect-option";row.disabled=busy;
+      const mark=document.createElement("span");mark.className="wallet-connect-option-mark";mark.textContent=item.name[0];
+      const copy=document.createElement("span");copy.className="wallet-connect-option-copy";
+      const strong=document.createElement("strong");strong.textContent=item.name;
+      const small=document.createElement("small");small.textContent="Connect with "+item.name;
+      copy.append(strong,small);row.append(mark,copy);row.addEventListener("click",()=>connect(item));list.append(row);
     }
-    if (!wallets.length) {
-      const empty = document.createElement("p");
-      empty.className = "wallet-connect-empty";
-      empty.textContent = "No supported wallet detected. Install Phantom, Solflare or Jupiter Wallet, then refresh this page.";
-      list.appendChild(empty);
+    if(!list.children.length){const p=document.createElement("p");p.className="wallet-connect-empty";p.textContent="No supported wallet detected. Install Phantom, Solflare or Jupiter Wallet, then refresh.";list.append(p);}
+  }
+  function update(){
+    const ok=!!connected?.address;
+    picker.hidden=ok;active.hidden=!ok;
+    if(ok){
+      addressEl.textContent=connected.address;
+      button.textContent=connected.name+" · "+connected.address.slice(0,5)+"…"+connected.address.slice(-4);
+      button.setAttribute("aria-label","Wallet connected; one-hour access session");
+      status("Connected. Research access is active for one hour.");
+    }else{
+      button.textContent="Connect wallet";button.setAttribute("aria-label","Connect wallet");
     }
   }
-
-  async function connectWallet(item) {
-    if (busy) return;
-    busy = true;
-    renderWallets();
-    setStatus("Waiting for wallet approval…");
-    try {
-      let address = "";
-      let disconnect = null;
-      if (item.kind === "standard") {
-        const connectFeature = item.wallet.features?.["standard:connect"];
-        if (!connectFeature?.connect) throw new Error("This wallet does not support standard connection.");
-        const result = await connectFeature.connect();
-        const account = result?.accounts?.[0] || item.wallet.accounts?.[0];
-        address = account?.address || "";
-        const disconnectFeature = item.wallet.features?.["standard:disconnect"];
-        disconnect = disconnectFeature?.disconnect ? () => disconnectFeature.disconnect() : null;
-      } else {
-        const provider = item.provider;
-        if (typeof provider.connect !== "function") throw new Error("The wallet connection method is unavailable.");
-        const result = await provider.connect();
-        const key = result?.publicKey || provider.publicKey || result?.address;
-        address = typeof key === "string" ? key : key?.toBase58?.() || "";
-        disconnect = typeof provider.disconnect === "function" ? () => provider.disconnect() : null;
+  async function connect(item){
+    if(busy)return;busy=true;render();status("Waiting for wallet approval…");
+    try{
+      let address="";
+      if(item.kind==="standard"){
+        const feature=item.wallet.features?.["standard:connect"];
+        if(!feature?.connect)throw new Error("Wallet connection is unavailable.");
+        const result=await feature.connect();
+        address=(result?.accounts?.[0]||item.wallet.accounts?.[0])?.address||"";
+      }else{
+        const result=await item.provider.connect();
+        const key=result?.publicKey||item.provider.publicKey||result?.address;
+        address=typeof key==="string"?key:key?.toBase58?.()||"";
       }
-      if (!address) throw new Error("The wallet did not return a public address. No account was connected.");
-      connected = { name: item.name, address, disconnect };
-      updateConnectedUI();
-    } catch (error) {
-      setStatus(error?.message || "Wallet connection was cancelled or failed.", true);
-    } finally {
-      busy = false;
-      renderWallets();
-    }
+      if(!address)throw new Error("The wallet did not return a public address.");
+      connected={name:item.name,address};
+      const expiresAt=Date.now()+ACCESS_MS;
+      sessionStorage.setItem(SESSION_KEY,String(expiresAt));
+      update();
+      window.dispatchEvent(new CustomEvent("wallet-access-granted",{detail:{wallet:item.name,address,expiresAt}}));
+      dialog.close();
+    }catch(error){status(error?.message||"Wallet connection failed or was cancelled.",true);}
+    finally{busy=false;render();}
   }
-
-  async function disconnectWallet() {
-    if (!connected) return;
-    const current = connected;
-    connected = null;
-    updateConnectedUI();
-    try {
-      if (current.disconnect) await current.disconnect();
-      setStatus("Wallet disconnected.");
-    } catch {
-      setStatus("Disconnected from this page. The wallet may still show this site in its connected-app list.");
-    }
-  }
-
-  button.addEventListener("click", () => {
-    if (typeof dialog.showModal === "function") {
-      updateConnectedUI();
-      renderWallets();
-      dialog.showModal();
-    } else {
-      setStatus("This browser does not support the wallet dialog.");
-    }
+  button.addEventListener("click",()=>{
+    if(typeof dialog.showModal==="function"){update();render();dialog.showModal();}
+    else status("This browser does not support the wallet dialog.",true);
   });
-  dialog.querySelector("[data-wallet-dialog-close]")?.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("click", event => {
-    if (event.target === dialog) dialog.close();
+  dialog.querySelector("[data-wallet-dialog-close]")?.addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
+  window.addEventListener("wallet-access-expired",()=>{
+    connected=null;sessionStorage.removeItem(SESSION_KEY);update();status("Your one-hour access session expired. Reconnect to continue.");
   });
-  disconnectButton?.addEventListener("click", disconnectWallet);
-  updateConnectedUI();
-  renderWallets();
+  update();render();
 })();
