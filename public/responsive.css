@@ -1,0 +1,147 @@
+/* Responsive layout layer — Solana Longtail Intelligence */
+html{width:100%;min-width:320px;overflow-x:hidden;scroll-behavior:smooth}
+body{width:100%;min-width:320px;overflow-x:hidden}
+img,svg,video,canvas{max-width:100%}
+button,input,select,textarea{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+.app-shell,.main-content,.page-view,.section-block,.page-heading{min-width:0}
+.main-content{width:calc(100% - 238px);max-width:none;padding-left:clamp(18px,3.2vw,52px);padding-right:clamp(18px,3.2vw,52px)}
+.page-view>*{min-width:0}
+.metric-card,.pool-card,.narrative-card,.chart-panel,.collector-panel,.survival-leaderboard,.confidence-panel,.watchlist-panel,.export-center,.shock-panel,.insight-note{min-width:0}
+.metric-value,.metric-foot,.section-heading p,.page-heading p,.hero-copy,.guide-copy,.collector-detail,.confidence-detail,.watchlist-note,.shock-method{overflow-wrap:anywhere}
+.pool-grid,.narrative-grid,.guide-grid,.metrics-grid,.survival-stats,.network-stats,.cohort-grid,.confidence-metrics,.collector-metrics,.watchlist-grid,.export-center-grid,.ai-page-hints{min-width:0}
+.table-wrap{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.table-wrap table{min-width:max-content}
+.search-form,.research-toolbar,.report-controls,.pool-toolbar,.section-heading,.page-heading,.chart-heading,.getting-started-heading,.watchlist-heading,.export-center-heading,.confidence-heading,.shock-heading,.leaderboard-heading{min-width:0}
+input,select,textarea{max-width:100%}
+.radar-ai,.radar-guide-widget{max-width:calc(100vw - 28px)}
+.radar-ai-panel,.radar-guide-panel{max-width:calc(100vw - 28px);max-height:min(78vh,720px);overflow:auto}
+.wallet-auth-dialog{max-height:calc(100dvh - 32px);overflow:auto}
+@media(min-width:1500px){
+  .main-content{padding-left:clamp(48px,4vw,76px);padding-right:clamp(48px,4vw,76px)}
+  .metrics-grid,.network-stats,.survival-stats{gap:16px}
+  .pool-grid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .narrative-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+}
+@media(max-width:1100px){
+  .main-content{width:calc(100% - 238px);padding-left:22px;padding-right:22px}
+  .hero-orbit{margin-right:0}
+  .guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .narrative-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .research-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .research-search{grid-column:1/-1}
+}
+@media(max-width:760px){
+  .main-content{width:100%;margin:0;padding:0 16px}
+  .topbar{gap:8px;min-width:0}
+  .mobile-brand{min-width:0;white-space:nowrap;font-size:9px}
+  .top-actions{min-width:0;gap:6px;flex-wrap:nowrap}
+  #last-updated{display:none}
+  .wallet-auth-button{max-width:132px;overflow:hidden;text-overflow:ellipsis}
+  .theme-toggle{padding:7px 8px}
+  .theme-toggle-label{display:none}
+  .refresh-btn{flex:0 0 auto}
+  .mobile-page-nav{margin:0 -16px;padding:10px 16px;scroll-padding-inline:16px}
+  .hero{gap:10px;min-height:0;padding:30px 0}
+  .hero>div:first-child{min-width:0;flex:1}
+  .hero-orbit{flex:0 0 94px;width:94px;height:112px;margin:0 -8px 0 0;transform:scale(.62);transform-origin:center}
+  h1{font-size:clamp(31px,7vw,42px);letter-spacing:-1.8px;overflow-wrap:normal}
+  .hero-copy{max-width:100%}
+  .getting-started-heading{align-items:flex-start;flex-direction:column;gap:10px}
+  .guide-grid{grid-template-columns:1fr}
+  .guide-card{min-height:0}
+  .metrics-grid,.network-stats,.survival-stats,.cohort-grid,.confidence-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metric-card{min-width:0;padding:12px}
+  .metric-top{gap:6px;line-height:1.5;overflow-wrap:anywhere}
+  .metric-value{font-size:clamp(17px,5vw,22px);overflow-wrap:anywhere}
+  .section-heading,.page-heading{align-items:flex-start;flex-direction:column;gap:12px}
+  .section-heading>button,.section-heading>.section-index{align-self:flex-start}
+  .page-heading{padding:24px 0 18px}
+  .page-heading-mark{display:none}
+  .pool-toolbar{align-items:stretch}
+  .pool-tabs{max-width:100%;overflow-x:auto}
+  .search-form{display:flex;width:100%;min-width:0}
+  .search-form input{flex:1;width:1%;min-width:0}
+  .search-form button{flex:0 0 auto;min-height:36px}
+  .pool-grid,.narrative-grid{grid-template-columns:1fr}
+  .pool-stats{gap:5px}
+  .pool-stat strong{font-size:10px;overflow-wrap:anywhere}
+  .chart-panel,.shock-panel,.survival-leaderboard,.confidence-panel,.watchlist-panel,.export-center{padding:13px}
+  .chart-heading{align-items:flex-start;flex-direction:column}
+  .chart-heading .export-btn{max-width:100%}
+  .chart-legend{flex-wrap:wrap}
+  .collector-heading{align-items:flex-start;flex-direction:column}
+  .collector-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .research-toolbar{grid-template-columns:1fr 1fr;padding:10px}
+  .research-toolbar label{min-width:0}
+  .research-toolbar button{width:100%;min-height:36px}
+  .shock-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shock-filters label{min-width:0}
+  .shock-filters label:last-child{grid-column:1/-1}
+  .shock-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .shock-summary article{padding:9px;min-width:0}
+  .shock-summary strong{font-size:16px;overflow-wrap:anywhere}
+  .leaderboard-periods{grid-template-columns:1fr}
+  .leaderboard-period{min-width:0;padding:9px}
+  .watchlist-grid{grid-template-columns:1fr}
+  .export-center-grid{grid-template-columns:1fr}
+  .export-option{min-width:0}
+  .export-option-actions{width:100%}
+  .export-option-actions button{flex:1}
+  .ai-page-card{min-width:0}
+  .ai-page-card>div:last-child{min-width:0}
+  .ai-page-card h2{font-size:16px}
+  footer{align-items:flex-start;overflow-wrap:anywhere}
+  .radar-ai,.radar-guide-widget{right:10px;max-width:calc(100vw - 20px)}
+  .radar-ai-panel,.radar-guide-panel{width:min(390px,calc(100vw - 20px));max-width:calc(100vw - 20px)}
+}
+@media(max-width:480px){
+  .main-content{padding-left:12px;padding-right:12px}
+  .mobile-page-nav{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
+  .mobile-brand{font-size:8px;letter-spacing:.5px;gap:6px}
+  .mobile-brand .brand-mark{width:23px;height:23px}
+  .top-actions{gap:4px}
+  .wallet-auth-button{padding:7px 6px;font-size:7px;gap:4px;max-width:108px}
+  .wallet-auth-icon{font-size:11px}
+  .theme-toggle{padding:6px}
+  .refresh-btn{padding:7px 8px}
+  .hero{padding:25px 0}
+  .hero-orbit{flex-basis:64px;width:64px;margin-right:-13px;transform:scale(.48)}
+  h1{font-size:clamp(29px,8vw,36px);letter-spacing:-1.5px}
+  .eyebrow{font-size:8px;letter-spacing:.8px}
+  .metrics-grid,.network-stats,.survival-stats,.cohort-grid,.confidence-metrics{gap:7px}
+  .metric-card{padding:10px;min-height:94px}
+  .metric-top{font-size:7px;letter-spacing:.5px}
+  .metric-value{font-size:18px;margin:10px 0 4px}
+  .metric-foot{font-size:8px;line-height:1.5}
+  .section-heading h2{font-size:18px}
+  .section-heading p,.page-heading p{font-size:10px;line-height:1.65}
+  .research-toolbar{grid-template-columns:1fr}
+  .research-search{grid-column:auto}
+  .shock-filters{grid-template-columns:1fr}
+  .shock-filters label:last-child{grid-column:auto}
+  .shock-summary{grid-template-columns:1fr}
+  .shock-summary article{display:flex;align-items:center;justify-content:space-between}
+  .pool-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .wallet-auth-overlay{padding:10px}
+  .wallet-auth-dialog{width:100%;padding:22px 16px}
+  .wallet-auth-option{padding:10px}
+  .radar-ai,.radar-guide-widget{right:8px}
+  .radar-ai-panel,.radar-guide-panel{width:calc(100vw - 16px);max-height:72dvh}
+  .radar-guide-toggle,.radar-ai-toggle{max-width:calc(100vw - 16px)}
+  footer{font-size:7px;line-height:1.7}
+}
+@media(max-width:360px){
+  .main-content{padding-left:10px;padding-right:10px}
+  .mobile-page-nav{margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}
+  .mobile-brand{font-size:7px}
+  .wallet-auth-button{max-width:92px}
+  .metrics-grid,.network-stats,.survival-stats,.cohort-grid,.confidence-metrics{grid-template-columns:1fr 1fr}
+  .metric-value{font-size:16px}
+  .hero-orbit{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
