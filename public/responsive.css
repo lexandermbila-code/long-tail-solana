@@ -16,7 +16,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 input,select,textarea{max-width:100%}
 .radar-ai,.radar-guide-widget{max-width:calc(100vw - 28px)}
 .radar-ai-panel,.radar-guide-panel{max-width:calc(100vw - 28px);max-height:min(78vh,720px);overflow:auto}
-.wallet-auth-dialog{max-height:calc(100dvh - 32px);overflow:auto}
+
 @media(min-width:1500px){
   .main-content{padding-left:clamp(48px,4vw,76px);padding-right:clamp(48px,4vw,76px)}
   .metrics-grid,.network-stats,.survival-stats{gap:16px}
@@ -38,7 +38,7 @@ input,select,textarea{max-width:100%}
   .mobile-brand{min-width:0;white-space:nowrap;font-size:9px}
   .top-actions{min-width:0;gap:6px;flex-wrap:nowrap}
   #last-updated{display:none}
-  .wallet-auth-button{max-width:132px;overflow:hidden;text-overflow:ellipsis}
+  
   .theme-toggle{padding:7px 8px}
   .theme-toggle-label{display:none}
   .refresh-btn{flex:0 0 auto}
@@ -102,8 +102,8 @@ input,select,textarea{max-width:100%}
   .mobile-brand{font-size:8px;letter-spacing:.5px;gap:6px}
   .mobile-brand .brand-mark{width:23px;height:23px}
   .top-actions{gap:4px}
-  .wallet-auth-button{padding:7px 6px;font-size:7px;gap:4px;max-width:108px}
-  .wallet-auth-icon{font-size:11px}
+  
+  
   .theme-toggle{padding:6px}
   .refresh-btn{padding:7px 8px}
   .hero{padding:25px 0}
@@ -124,9 +124,9 @@ input,select,textarea{max-width:100%}
   .shock-summary{grid-template-columns:1fr}
   .shock-summary article{display:flex;align-items:center;justify-content:space-between}
   .pool-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .wallet-auth-overlay{padding:10px}
-  .wallet-auth-dialog{width:100%;padding:22px 16px}
-  .wallet-auth-option{padding:10px}
+  
+  
+  
   .radar-ai,.radar-guide-widget{right:8px}
   .radar-ai-panel,.radar-guide-panel{width:calc(100vw - 16px);max-height:72dvh}
   .radar-guide-toggle,.radar-ai-toggle{max-width:calc(100vw - 16px)}
@@ -136,7 +136,7 @@ input,select,textarea{max-width:100%}
   .main-content{padding-left:10px;padding-right:10px}
   .mobile-page-nav{margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}
   .mobile-brand{font-size:7px}
-  .wallet-auth-button{max-width:92px}
+  
   .metrics-grid,.network-stats,.survival-stats,.cohort-grid,.confidence-metrics{grid-template-columns:1fr 1fr}
   .metric-value{font-size:16px}
   .hero-orbit{display:none}
