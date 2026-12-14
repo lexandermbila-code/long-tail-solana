@@ -42,7 +42,6 @@
     if(next&&protectedPages.has(next))show(next,null,true);
   }
   window.addEventListener("wallet-access-granted",e=>grant(e.detail?.expiresAt));
-  window.addEventListener("wallet-access-expired",expire);
   function show(page,target,push=false){
     if(!valid.has(page))page="overview";
     if(protectedPages.has(page)&&!hasAccess()){
