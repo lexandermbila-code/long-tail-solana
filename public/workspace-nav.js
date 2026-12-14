@@ -6,6 +6,41 @@
   const links=[...document.querySelectorAll("[data-page-target]")];
   const views=[...document.querySelectorAll("[data-page-view]")];
   const crumb=document.getElementById("page-breadcrumb");
+  let walletAccessUntil = 0;
+  let pendingPage = null;
+  let accessTimer = null;
+  const protectedPages = new Set([...valid].filter(page => page !== "overview"));
+  const walletButton = document.getElementById("wallet-connect-button");
+
+  function hasWalletAccess() {
+    return Date.now() < walletAccessUntil;
+  }
+  function requestWallet(page) {
+    pendingPage = page;
+    show("overview");
+    if (walletButton) walletButton.click();
+  }
+  function expireWalletAccess() {
+    walletAccessUntil = 0;
+    pendingPage = null;
+    if (accessTimer) clearTimeout(accessTimer);
+    accessTimer = null;
+    const route = resolve(location.hash);
+    if (route.page !== "overview") {
+      history.replaceState({page:"overview"},"","#page-overview");
+      show("overview");
+    }
+    window.dispatchEvent(new CustomEvent("wallet-access-expired"));
+  }
+  window.addEventListener("wallet-access-granted", event => {
+    walletAccessUntil = Number(event.detail?.expiresAt) || (Date.now() + 60 * 60 * 1000);
+    if (accessTimer) clearTimeout(accessTimer);
+    accessTimer = setTimeout(expireWalletAccess, Math.max(0, walletAccessUntil - Date.now()));
+    const next = pendingPage;
+    pendingPage = null;
+    if (next && protectedPages.has(next)) show(next, null, true);
+  });
+  window.addEventListener("wallet-access-revoked", expireWalletAccess);
 
   function resolve(hash){
     const key=(hash||"").replace(/^#/,"");
@@ -49,5 +84,13 @@
   }));
   window.addEventListener("hashchange",()=>{const route=resolve(location.hash);show(route.page,route.target);});
   window.addEventListener("popstate",()=>{const route=resolve(location.hash);show(route.page,route.target);});
-  show(resolve(location.hash).page,resolve(location.hash).target);
+  const initialRoute = resolve(location.hash);
+  if (protectedPages.has(initialRoute.page)) {
+    history.replaceState({page:"overview"},"","#page-overview");
+    show("overview");
+    pendingPage = initialRoute.page;
+    if (walletButton) setTimeout(() => walletButton.click(), 0);
+  } else {
+    show(initialRoute.page,initialRoute.target);
+  }
 })();
