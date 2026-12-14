@@ -9,12 +9,13 @@
   const active = document.getElementById("wallet-connect-active");
   const addressEl = document.getElementById("wallet-connected-address");
   const statusEl = document.getElementById("wallet-connect-status");
-  const disconnectButton = document.getElementById("wallet-disconnect");
   if (!dialog || !button || !list) return;
 
   const standardWallets = [];
   let connected = null;
   let busy = false;
+  let accessExpiryTimer = null;
+  const ACCESS_DURATION_MS = 60 * 60 * 1000;
 
   function normalName(name) {
     const value = String(name || "").trim().toLowerCase();
