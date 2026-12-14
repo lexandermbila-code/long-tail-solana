@@ -70,6 +70,7 @@
     button.title = address ? "Signed in: " + address + " — click to sign out" : "Sign in with a Solana wallet";
     const label = button.querySelector(".wallet-auth-label");
     if (label) label.textContent = address ? address.slice(0, 4) + "…" + address.slice(-4) : "Connect wallet";
+    window.dispatchEvent(new CustomEvent("wallet-auth-state", { detail: { authenticated: Boolean(address), walletAddress: address || null } }));
   }
 
   function closeModal() {
