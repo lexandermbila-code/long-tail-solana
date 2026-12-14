@@ -786,3 +786,31 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 /* Clear third-party data attribution */
 .source-attribution{margin:12px 0 24px;color:var(--muted);font-size:10px;line-height:1.6}.source-attribution a,.coingecko-mark a{color:inherit;text-decoration:underline;text-underline-offset:3px}.coingecko-mark a{color:inherit}
 
+
+
+/* Limited Phantom, Solflare and Jupiter wallet connection */
+.wallet-connect-button{padding:8px 11px;border:1px solid #405b3e;border-radius:6px;background:#17221e;color:var(--green);font:10px var(--mono);cursor:pointer;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.wallet-connect-button:hover{border-color:var(--green);background:#1b2b20}
+.wallet-connect-dialog{width:min(430px,calc(100vw - 28px));max-height:min(640px,calc(100dvh - 28px));padding:22px;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--text);box-shadow:0 24px 80px #0009}
+.wallet-connect-dialog::backdrop{background:#03060bcc;backdrop-filter:blur(4px)}
+.wallet-connect-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}
+.wallet-connect-dialog-head h2{margin:8px 0 0;font-size:23px;letter-spacing:-.8px}
+.wallet-connect-dialog-head>button{width:31px;height:31px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--text);font-size:20px;cursor:pointer}
+.wallet-connect-intro{margin:17px 0;color:#9aa8b7;font-size:11px;line-height:1.7}
+.wallet-connect-list{display:grid;gap:9px}
+.wallet-connect-option{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);text-align:left;cursor:pointer}
+.wallet-connect-option:hover:not(:disabled){border-color:#6b9256;background:#17241e}
+.wallet-connect-option:disabled{opacity:.55;cursor:wait}
+.wallet-connect-option-mark{width:37px;height:37px;display:grid;place-items:center;border-radius:10px;background:#1d2b24;color:var(--green);font-size:17px;font-weight:800}
+.wallet-connect-option-copy{display:grid;gap:4px;flex:1}
+.wallet-connect-option-copy strong{font-size:12px}
+.wallet-connect-option-copy small{color:#8b9aaa;font-size:10px}
+.wallet-connect-option-arrow{color:var(--green);font-size:15px}
+.wallet-connect-empty{padding:14px;border:1px dashed var(--line);border-radius:8px;color:#9aa8b7;font-size:11px;line-height:1.7}
+.wallet-connected-address{display:block;max-width:100%;overflow-wrap:anywhere;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--green);font:11px var(--mono)}
+.wallet-disconnect{margin-top:12px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--text);font:10px var(--mono);cursor:pointer}
+.wallet-connect-status{margin:14px 0 0;color:#9aa8b7;font-size:10px;line-height:1.6}
+.wallet-connect-status[data-state="error"]{color:#ff9298}
+.wallet-connect-safety{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);color:#8290a0;font-size:9px;line-height:1.7}
+@media(max-width:760px){.wallet-connect-button{padding:7px 8px;font-size:8px;max-width:125px}.wallet-connect-dialog{padding:18px}}
+@media(max-width:390px){.wallet-connect-button{max-width:105px;font-size:7px;padding:7px 6px}}
