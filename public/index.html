@@ -59,7 +59,7 @@
 
       <section class="getting-started" aria-labelledby="getting-started-title">
         <div class="getting-started-heading">
-          <div><div class="eyebrow">A QUICK TOUR</div><h2 id="getting-started-title">New to Solana Longtail Intelligence?</h2><p>Start with these three simple steps. You can explore without connecting a wallet.</p></div>
+          <div><div class="eyebrow">A QUICK TOUR</div><h2 id="getting-started-title">New to Solana Longtail Intelligence?</h2><p>Start with these three simple steps. Connect a supported wallet to unlock the research workspace.</p></div>
           <a class="guide-link" href="#page-survival" data-page-target="survival">Go to pool research ↓</a>
         </div>
         <div class="guide-grid">
@@ -67,7 +67,7 @@
           <a class="guide-card" href="#page-pools" data-page-target="pools"><span class="guide-number">02</span><span class="guide-title">Discover Solana pools</span><span class="guide-copy">Browse trending trading pools or search for a token, symbol or pool address.</span><span class="guide-action">Explore pools ↗</span></a>
           <a class="guide-card" href="#page-survival" data-page-target="survival"><span class="guide-number">03</span><span class="guide-title">Study liquidity over time</span><span class="guide-copy">See which pools are being tracked and how their observed liquidity changes.</span><span class="guide-action">Open survival study ↗</span></a>
         </div>
-        <p class="guide-footnote"><span>◎</span> Read-only research dashboard · No wallet connection or transaction required.</p>
+        <p class="guide-footnote"><span>◎</span> Read-only research dashboard · Wallet connection required for research tools · No transactions requested.</p>
       </section>
       <section class="metrics-grid" aria-label="Market statistics">
         <article class="metric-card"><div class="metric-top">TOTAL CRYPTO MARKET CAP <span>↗</span></div><div class="metric-value" id="market-cap">—</div><div class="metric-foot" id="market-cap-change">Global market value</div></article>
@@ -262,7 +262,7 @@
   <dialog id="wallet-connect-dialog" class="wallet-connect-dialog" aria-labelledby="wallet-connect-title">
     <div class="wallet-connect-dialog-head"><div><span class="eyebrow">SOLANA WALLET</span><h2 id="wallet-connect-title">Connect a wallet</h2></div><button type="button" data-wallet-dialog-close aria-label="Close wallet dialog">×</button></div>
     <div id="wallet-connect-picker"><p class="wallet-connect-intro">Choose Phantom, Solflare or Jupiter. Only your public wallet address is shared with this page.</p><div id="wallet-connect-list" class="wallet-connect-list"></div></div>
-    <div id="wallet-connect-active" hidden><p class="wallet-connect-intro">Connected account</p><code id="wallet-connected-address" class="wallet-connected-address"></code><button id="wallet-disconnect" class="wallet-disconnect" type="button">Disconnect wallet</button></div>
+    <div id="wallet-connect-active" hidden><p class="wallet-connect-intro">Connected account</p><code id="wallet-connected-address" class="wallet-connected-address"></code><p class="wallet-connect-intro">This session cannot be ended from the dashboard. Access expires automatically after one hour.</p></div>
     <p id="wallet-connect-status" class="wallet-connect-status" aria-live="polite">Choose a supported wallet.</p>
     <p class="wallet-connect-safety">Connection only. This dashboard does not request message signatures, transactions, token approvals or transfers.</p>
   </dialog>
