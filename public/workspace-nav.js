@@ -54,6 +54,7 @@
       views.forEach(v=>{if(protectedPages.has(v.dataset.pageView))ensureGate(v);});
     }
   });
+  document.getElementById("radar-ai-toggle")?.addEventListener("click",event=>{if(!authenticated){event.stopImmediatePropagation();event.preventDefault();show("radar-ai",null,true);}});
   document.getElementById("open-radar-ai-page")?.addEventListener("click",()=>{if(!authenticated){show("radar-ai",null,true);return;}document.getElementById("radar-ai-toggle")?.click();});
   const first=resolve(location.hash);
   show(first.page,first.target);
