@@ -91,12 +91,20 @@ Solana Longtail Intelligence separately queries the **Solana mainnet-beta JSON-R
 
 This is a direct, read-only Solana network integration. It provides live network context alongside the CoinGecko-powered Solana pool research. This RPC telemetry integration does not submit transactions or execute trades. Pool discovery and liquidity figures are from CoinGecko/GeckoTerminal, not from the RPC telemetry endpoint.
 
-## Optional Solana wallet sign-in
+## Google sign-in
 
-Visitors can explore the public research dashboard without connecting a wallet. Optional sign-in supports compatible Solana wallets discovered through Wallet Standard, with injected-provider fallbacks for common wallets such as Phantom, Solflare, Backpack and OKX Wallet. The user approves a domain-bound, short-lived sign-in message; the server verifies the Ed25519 signature and single-use nonce, then issues a seven-day `HttpOnly`, `Secure`, `SameSite=Lax` session cookie. Session tokens are stored as SHA-256 hashes in PostgreSQL.
+The public overview remains accessible without an account. Google sign-in is required for the member research workspace. The browser uses Google Identity Services to obtain an ID token; the server verifies the token with Google's token information endpoint, checks the configured client audience, issuer, expiry and verified email, then issues a seven-day `HttpOnly`, `Secure`, `SameSite=Lax` session cookie. Session tokens are stored as SHA-256 hashes in PostgreSQL.
 
-Wallet sign-in is authentication only. It does not request a transaction, token approval, SOL transfer, seed phrase or private key. The current sign-in establishes a wallet identity and session; browser-saved watchlists and other existing research tools are not automatically synced across devices.
+Solana wallet sign-in has been disabled. The previous wallet challenge endpoints return HTTP 410 and the wallet sign-in client has been replaced by the Google sign-in interface. No wallet connection, transaction signature, token approval, SOL transfer, seed phrase or private key is requested.
 
+To enable Google sign-in in a deployment:
+
+1. Create a Google OAuth 2.0 **Web application** client in Google Cloud Console and configure the OAuth consent screen.
+2. Add the deployed app origin (for example, `https://solana-longtail-radar.onrender.com`) to **Authorized JavaScript origins**.
+3. Set the resulting client ID as the server-side `GOOGLE_CLIENT_ID` environment variable in Render. Do not commit credentials or secrets to GitHub.
+4. Ensure the app's public origin matches `APP_ORIGIN`, then deploy.
+
+Until `GOOGLE_CLIENT_ID` is configured, the sign-in dialog reports that Google sign-in is not configured; protected workspace pages remain gated.
 ## Architecture
 
 ```mermaid
