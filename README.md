@@ -2,7 +2,7 @@
 
 **Find the signal in Solana's long tail.** Solana Longtail Intelligence is a research dashboard for discovering Solana DEX pools and studying how their observed liquidity changes over time.
 
-It combines CoinGecko market data, CoinGecko/GeckoTerminal Solana pool data, read-only Solana mainnet telemetry and a PostgreSQL observation history. The goal is to make the less-visible part of the Solana market easier to explore without presenting incomplete observations as certainty.
+It combines CoinGecko market data, CoinGecko/GeckoTerminal Solana pool data, read-only Solana mainnet telemetry and a PostgreSQL observation history. The goal is to make the less-visible part of the Solana market easier to explore without presenting incomplete observations as certainty. The entire research workspace is publicly accessible; no Google account or wallet sign-in is required.
 
 - **Live app:** https://solana-longtail-radar.onrender.com
 - **GitHub:** https://github.com/lexandermbila-code/long-tail-solana
@@ -91,20 +91,6 @@ Solana Longtail Intelligence separately queries the **Solana mainnet-beta JSON-R
 
 This is a direct, read-only Solana network integration. It provides live network context alongside the CoinGecko-powered Solana pool research. This RPC telemetry integration does not submit transactions or execute trades. Pool discovery and liquidity figures are from CoinGecko/GeckoTerminal, not from the RPC telemetry endpoint.
 
-## Google sign-in
-
-The public overview remains accessible without an account. Google sign-in is required for the member research workspace. The browser uses Google Identity Services to obtain an ID token; the server verifies the token with Google's token information endpoint, checks the configured client audience, issuer, expiry and verified email, then issues a seven-day `HttpOnly`, `Secure`, `SameSite=Lax` session cookie. Session tokens are stored as SHA-256 hashes in PostgreSQL.
-
-Solana wallet sign-in has been disabled. The previous wallet challenge endpoints return HTTP 410 and the wallet sign-in client has been replaced by the Google sign-in interface. No wallet connection, transaction signature, token approval, SOL transfer, seed phrase or private key is requested.
-
-To enable Google sign-in in a deployment:
-
-1. Create a Google OAuth 2.0 **Web application** client in Google Cloud Console and configure the OAuth consent screen.
-2. Add the deployed app origin (for example, `https://solana-longtail-radar.onrender.com`) to **Authorized JavaScript origins**.
-3. Set the resulting client ID as the server-side `GOOGLE_CLIENT_ID` environment variable in Render. Do not commit credentials or secrets to GitHub.
-4. Ensure the app's public origin matches `APP_ORIGIN`, then deploy.
-
-Until `GOOGLE_CLIENT_ID` is configured, the sign-in dialog reports that Google sign-in is not configured; protected workspace pages remain gated.
 ## Architecture
 
 ```mermaid
@@ -193,10 +179,6 @@ The default CoinGecko base URL and authentication header are configured for a pa
 | Route | Purpose |
 | --- | --- |
 | `GET /api/health` | Reports API-key and database configuration status without exposing credentials. |
-| `GET /api/auth/nonce?address=...` | Issue a short-lived, single-use wallet sign-in challenge. |
-| `POST /api/auth/verify` | Verify an Ed25519 wallet message signature and create a secure session. |
-| `GET /api/auth/me` | Check the current wallet session. |
-| `POST /api/auth/logout` | Revoke the current wallet session. |
 | `GET /api/overview` | CoinGecko global market data and coin markets. |
 | `GET /api/narratives` | CoinGecko category market context. |
 | `GET /api/solana/network` | Read-only Solana mainnet slot, block height, epoch and recent performance samples. |
@@ -218,12 +200,6 @@ The default CoinGecko base URL and authentication header are configured for a pa
 | `GET /research/share/:id` | Public, read-only report page. |
 | `POST /api/radar/analyze` | Data-grounded research explanations and analyses. |
 
-
-## Optional Solana wallet sign-in
-
-The research dashboard remains publicly accessible. Users can optionally sign in with a compatible Solana wallet (including Phantom, Solflare, Backpack and other Wallet Standard wallets) to establish a wallet-verified session. The flow requests a short-lived, domain-bound message signature; it does not submit a blockchain transaction, request SOL, or require a network fee. Private keys and recovery phrases are never requested or stored.
-
-The server verifies the Ed25519 signature, consumes the one-time nonce, and stores only a hash of a randomly generated session token in PostgreSQL. The browser receives the session in an HttpOnly, Secure, SameSite=Lax cookie. Set APP_ORIGIN to the canonical HTTPS origin if deploying behind a custom domain; otherwise the Render production origin is used by default. Wallet sign-in requires the PostgreSQL database to be connected.
 
 ## Deploy on Render
 
