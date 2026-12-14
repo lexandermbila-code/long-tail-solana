@@ -46,24 +46,6 @@
     window.scrollTo({top:0,behavior:"instant"});
     if(target)requestAnimationFrame(()=>document.getElementById(target)?.scrollIntoView({behavior:"smooth",block:"start"}));
   }
-  function expire(){
-    walletAccessUntil=0;sessionStorage.removeItem(SESSION_KEY);
-    if(timer)clearTimeout(timer);timer=null;
-    pendingPage=null;
-    history.replaceState({page:"overview"},"","#page-overview");
-    show("overview");
-    window.dispatchEvent(new CustomEvent("wallet-access-expired"));
-  }
-  function grant(expiresAt){
-    walletAccessUntil=Number(expiresAt)||Date.now()+3600000;
-    sessionStorage.setItem(SESSION_KEY,String(walletAccessUntil));
-    if(timer)clearTimeout(timer);
-    timer=setTimeout(expire,Math.max(0,walletAccessUntil-Date.now()));
-    const next=pendingPage;pendingPage=null;
-    if(next&&protectedPages.has(next))show(next,null,true);
-  }
-  window.addEventListener("wallet-access-granted",e=>grant(e.detail?.expiresAt));
-  window.addEventListener("wallet-access-expired",expire);
   links.forEach(link=>link.addEventListener("click",e=>{
     const page=link.dataset.pageTarget;
     if(!valid.has(page))return;
