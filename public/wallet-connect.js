@@ -9,8 +9,14 @@
   const statusEl=document.getElementById("wallet-connect-status");
   if(!dialog||!button||!list)return;
   const SESSION_KEY="sli_wallet_access_until";
+  const WALLET_KEY="sli_wallet_access_identity";
   const standardWallets=[];
   let connected=null,busy=false;
+  try {
+    const expires=Number(sessionStorage.getItem(SESSION_KEY)||0);
+    const identity=JSON.parse(sessionStorage.getItem(WALLET_KEY)||"null");
+    if(expires>Date.now()&&identity?.address&&identity?.name)connected=identity;
+  } catch {}
   const ACCESS_MS=60*60*1000;
 
   function walletName(name){
@@ -82,6 +88,7 @@
       connected={name:item.name,address};
       const expiresAt=Date.now()+ACCESS_MS;
       sessionStorage.setItem(SESSION_KEY,String(expiresAt));
+      sessionStorage.setItem(WALLET_KEY,JSON.stringify({name:item.name,address}));
       update();
       window.dispatchEvent(new CustomEvent("wallet-access-granted",{detail:{wallet:item.name,address,expiresAt}}));
       dialog.close();
@@ -95,7 +102,7 @@
   dialog.querySelector("[data-wallet-dialog-close]")?.addEventListener("click",()=>dialog.close());
   dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
   window.addEventListener("wallet-access-expired",()=>{
-    connected=null;sessionStorage.removeItem(SESSION_KEY);update();status("Your one-hour access session expired. Reconnect to continue.");
+    connected=null;sessionStorage.removeItem(SESSION_KEY);sessionStorage.removeItem(WALLET_KEY);update();status("Your one-hour access session expired. Reconnect to continue.");
   });
   update();render();
 })();
