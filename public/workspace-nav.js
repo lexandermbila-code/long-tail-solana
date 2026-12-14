@@ -22,6 +22,27 @@
     const owner=el?.closest("[data-page-view]");
     return owner?{page:owner.dataset.pageView,target:key}:{page:"overview"};
   }
+  function expire(){
+    walletAccessUntil=0;
+    sessionStorage.removeItem(SESSION_KEY);
+    if(timer)clearTimeout(timer);
+    timer=null;
+    pendingPage=null;
+    history.replaceState({page:"overview"},"","#page-overview");
+    show("overview");
+    window.dispatchEvent(new CustomEvent("wallet-access-expired"));
+  }
+  function grant(expiresAt){
+    walletAccessUntil=Number(expiresAt)||Date.now()+3600000;
+    sessionStorage.setItem(SESSION_KEY,String(walletAccessUntil));
+    if(timer)clearTimeout(timer);
+    timer=setTimeout(expire,Math.max(0,walletAccessUntil-Date.now()));
+    const next=pendingPage;
+    pendingPage=null;
+    if(next&&protectedPages.has(next))show(next,null,true);
+  }
+  window.addEventListener("wallet-access-granted",e=>grant(e.detail?.expiresAt));
+  window.addEventListener("wallet-access-expired",expire);
   function show(page,target,push=false){
     if(!valid.has(page))page="overview";
     if(protectedPages.has(page)&&!hasAccess()){
