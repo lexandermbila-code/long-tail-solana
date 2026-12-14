@@ -40,7 +40,7 @@
       <header class="topbar">
         <div class="mobile-brand"><span class="brand-mark">S</span> SOLANA LONGTAIL</div>
         <div class="breadcrumb" id="page-breadcrumb">WORKSPACE <span>/</span> OVERVIEW</div>
-        <div class="top-actions"><span class="live-dot"></span><span id="last-updated">Connecting to market data</span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark</span></button><button id="refresh-btn" class="refresh-btn" title="Refresh data">↻ <span>Refresh</span></button></div>
+        <div class="top-actions"><span class="live-dot"></span><span id="last-updated">Connecting to market data</span><button id="wallet-connect-button" class="wallet-connect-button" type="button">Connect wallet</button><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark</span></button><button id="refresh-btn" class="refresh-btn" title="Refresh data">↻ <span>Refresh</span></button></div>
       </header>
       <nav class="mobile-page-nav" aria-label="Workspace pages">
         <a class="active" data-page-target="overview" href="#page-overview">Overview</a><a data-page-target="network" href="#page-network">Network</a><a data-page-target="analytics" href="#page-analytics">Analytics</a><a data-page-target="survival" href="#page-survival">Survival</a><a data-page-target="shocks" href="#page-shocks">Shocks</a><a data-page-target="watchlist" href="#page-watchlist">Watchlist</a><a data-page-target="data-confidence" href="#page-data-confidence">Data</a><a data-page-target="pools" href="#page-pools">Pools</a><a data-page-target="reports" href="#page-reports">Reports</a><a data-page-target="radar-ai" href="#page-radar-ai">Radar AI</a>
@@ -259,6 +259,13 @@
     </section>
     <button id="radar-guide-toggle" class="radar-guide-toggle" type="button" aria-expanded="false" aria-controls="radar-guide-panel"><span class="radar-guide-bot-icon">◎</span><span class="radar-guide-toggle-label">Ask the guide</span><span class="radar-guide-pulse"></span></button>
   </aside>
+  <dialog id="wallet-connect-dialog" class="wallet-connect-dialog" aria-labelledby="wallet-connect-title">
+    <div class="wallet-connect-dialog-head"><div><span class="eyebrow">SOLANA WALLET</span><h2 id="wallet-connect-title">Connect a wallet</h2></div><button type="button" data-wallet-dialog-close aria-label="Close wallet dialog">×</button></div>
+    <div id="wallet-connect-picker"><p class="wallet-connect-intro">Choose Phantom, Solflare or Jupiter. Only your public wallet address is shared with this page.</p><div id="wallet-connect-list" class="wallet-connect-list"></div></div>
+    <div id="wallet-connect-active" hidden><p class="wallet-connect-intro">Connected account</p><code id="wallet-connected-address" class="wallet-connected-address"></code><button id="wallet-disconnect" class="wallet-disconnect" type="button">Disconnect wallet</button></div>
+    <p id="wallet-connect-status" class="wallet-connect-status" aria-live="polite">Choose a supported wallet.</p>
+    <p class="wallet-connect-safety">Connection only. This dashboard does not request message signatures, transactions, token approvals or transfers.</p>
+  </dialog>
   <div id="toast" class="toast" role="status"></div>
   <script src="/app.js"></script>
   <script src="/radar-ai.js" defer></script>
