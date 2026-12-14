@@ -105,8 +105,14 @@ async function loadOverview() {
   try {
     const data = await api("/api/overview");
     const g = data.global;
-    $("market-cap").textContent = money(g.total_market_cap.usd, 0);
-    $("market-volume").textContent = money(g.total_volume.usd, 0);
+    const compactUsd = (value) => new Intl.NumberFormat("en-US", {
+      style: "currency", currency: "USD", notation: "compact",
+      maximumFractionDigits: 2, minimumFractionDigits: 0
+    }).format(Number(value));
+    $("market-cap").textContent = compactUsd(g.total_market_cap.usd);
+    $("market-cap").title = money(g.total_market_cap.usd, 0);
+    $("market-volume").textContent = compactUsd(g.total_volume.usd);
+    $("market-volume").title = money(g.total_volume.usd, 0);
     $("btc-dominance").textContent = `${g.market_cap_percentage.btc.toFixed(1)}%`;
     $("market-cap-change").textContent = `${pct(g.market_cap_change_percentage_24h_usd)} over 24 hours`;
     const sol = data.markets.find(c => c.id === "solana");
