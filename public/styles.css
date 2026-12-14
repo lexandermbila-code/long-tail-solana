@@ -814,3 +814,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .wallet-connect-safety{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);color:#8290a0;font-size:9px;line-height:1.7}
 @media(max-width:760px){.wallet-connect-button{padding:7px 8px;font-size:8px;max-width:125px}.wallet-connect-dialog{padding:18px}}
 @media(max-width:390px){.wallet-connect-button{max-width:105px;font-size:7px;padding:7px 6px}}
+
+
+/* Keep overview KPI values on one line across viewport sizes */
+.metrics-grid .metric-card{min-width:0;overflow:hidden}
+.metrics-grid .metric-value{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(18px,1.9vw,26px);letter-spacing:-.7px;line-height:1.2}
+.metrics-grid .metric-foot{min-height:1.4em}
+@media(max-width:760px){
+  .metrics-grid .metric-value{font-size:clamp(17px,4.2vw,21px);letter-spacing:-.6px}
+}
+@media(max-width:390px){
+  .metrics-grid .metric-value{font-size:clamp(15px,4vw,18px)}
+}
