@@ -30,7 +30,6 @@
       if(active)link.setAttribute("aria-current","page");
       else link.removeAttribute("aria-current");
       link.removeAttribute("aria-label");
-      link.classList.remove("requires-wallet");
     });
     if(crumb)crumb.innerHTML='WORKSPACE <span>/</span> '+pageNames[page].toUpperCase();
     document.title=pageNames[page]+" · Solana Longtail Intelligence";
