@@ -13,7 +13,7 @@
     originals.set(view,nodes);
     const gate=document.createElement("section");
     gate.className="wallet-feature-gate";
-    gate.innerHTML='<div class="wallet-feature-gate-mark">◎</div><div class="eyebrow">MEMBER ACCESS</div><h2>Connect your Solana wallet to continue</h2><p>This research workspace is available after wallet verification. Connecting only requires a signed message — no transaction, SOL transfer or network fee.</p><button type="button" class="report-generate wallet-feature-connect">Connect wallet ↗</button><small>Your wallet address is used to establish your member session.</small>';
+    gate.innerHTML='<div class="wallet-feature-gate-mark">G</div><div class="eyebrow">MEMBER ACCESS</div><h2>Sign in with Google to continue</h2><p>This research workspace is available after Google account verification. No wallet connection or crypto transaction is required.</p><button type="button" class="report-generate wallet-feature-connect">Continue with Google ↗</button><small>Your verified Google account is used to establish your member session.</small>';
     gate.querySelector("button").addEventListener("click",()=>document.getElementById("wallet-auth-button")?.click());
     view.replaceChildren(gate);
   }
@@ -33,7 +33,7 @@
       target=null;
     }
     views.forEach(v=>{const on=v.dataset.pageView===page;v.classList.toggle("active",on);v.hidden=!on;v.setAttribute("aria-hidden",String(!on));});
-    links.forEach(a=>{const on=a.dataset.pageTarget===page;a.classList.toggle("active",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");if(protectedPages.has(a.dataset.pageTarget)){a.setAttribute("aria-label",authenticated?pageNames[a.dataset.pageTarget]:"Connect wallet to access "+pageNames[a.dataset.pageTarget]);a.classList.toggle("requires-wallet",!authenticated);}});
+    links.forEach(a=>{const on=a.dataset.pageTarget===page;a.classList.toggle("active",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");if(protectedPages.has(a.dataset.pageTarget)){a.setAttribute("aria-label",authenticated?pageNames[a.dataset.pageTarget]:"Sign in with Google to access "+pageNames[a.dataset.pageTarget]);a.classList.toggle("requires-wallet",!authenticated);}});
     if(crumb)crumb.innerHTML='WORKSPACE <span>/</span> '+pageNames[page].toUpperCase();
     document.title=pageNames[page]+" · Solana Longtail Intelligence";
     if(push)history.pushState({page},"","#page-"+page);
