@@ -40,7 +40,7 @@
     pendingPage = null;
     if (next && protectedPages.has(next)) show(next, null, true);
   });
-  window.addEventListener("wallet-access-revoked", expireWalletAccess);
+  window.addEventListener("wallet-access-expired", expireWalletAccess);
 
   function resolve(hash){
     const key=(hash||"").replace(/^#/,"");
